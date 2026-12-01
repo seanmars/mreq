@@ -67,6 +67,7 @@ The files under `docs/architecture/` are the only progress record. The context c
    - When `docs/architecture/PROGRESS.md` exists on the current branch, and the branch is not the default branch, this run resumes earlier work. Read `PROGRESS.md`, `TASKS.md` and `PENDING_DECISIONS.md`, then go to step 3.
    - Otherwise, ask one question. **New worktree** (Recommended): create the branch `refactor/architecture-governance` in a new worktree, with your agent's worktree tool (`EnterWorktree` in Claude Code), or with `git worktree add <path> -b <branch>`. Give the path in the description: a directory next to the repository, never inside it. **This checkout**: create the branch here. Offer it only when `git status` is clean. **Stop**.
    - Never touch the uncommitted changes of the user's checkout.
+   - Then follow "Running under /goal".
 
 2. **Discover (Phase 0).** Do not change source code in this step.
    Learn the business domain, the architecture, the tech stack, the test coverage and the production constraints. Read `git log` for the intent behind the code. Find the verify commands in the CI configuration, the package manifests, the build files and the agent instruction files. Run each one, and show its output (Hard constraint 8). When `docs/architecture/` already has some of the files in "The record", read and update them. Do not create them again.
@@ -91,7 +92,23 @@ The files under `docs/architecture/` are the only progress record. The context c
    Then go to step 3. Do not ask the user whether to continue between batches.
 
 5. **Stop.**
-   Stop when every high-value task in `TASKS.md` is `done` or `blocked`, or no improvement that remains is safe without human input. Then write the final summary in `PROGRESS.md`: the metrics against `BASELINE.md`, what you consolidated or deleted, the guardrails you added, and the pending decisions. Commit it. Tell the user the branch name, the worktree path, the number of commits, and the decisions in `PENDING_DECISIONS.md` that wait for them.
+   Stop when every high-value task in `TASKS.md` is `done` or `blocked`, or no improvement that remains is safe without human input. Then:
+   1. Move each task that is not `done` to `PENDING_DECISIONS.md`: a `blocked` task under the decision it waits for, a `reverted` task with the reason it failed, a `todo` task with its score and why you did not take it. In `TASKS.md`, mark each one with the decision it moved to.
+   2. Run the build, the type check, the lint and the full test suite with the commands in `BASELINE.md`, after the last change. Show the output.
+   3. Write the final summary in `PROGRESS.md`: the metrics against `BASELINE.md`, what you consolidated or deleted, the guardrails you added, and the pending decisions. Commit it.
+   4. Tell the user the branch name, the worktree path, the number of commits, and the decisions in `PENDING_DECISIONS.md` that wait for them.
+
+## Running under /goal
+
+This skill runs many batches. Without `/goal`, the run can end when your turn ends. With it, the agent goes on until the goal's condition holds. Do this only when your agent has a `/goal` command (Claude Code has one). Skip it when this conversation already set a `/goal` that names mreq-govern.
+
+Ask one question, together with the question of step 1 when you ask that one:
+- **Use /goal** (Recommended): finish step 1, then show the command below in a code block, and stop. Say that this skill is now in the conversation, so the goal can follow it. The next turn starts at step 2, or at step 3 when this run resumes earlier work. Never type or run the command yourself.
+- **Go on without /goal**: continue now. Say that the files in "The record" let a later `/mreq-govern` resume the work.
+
+```
+/goal Following the mreq-govern skill: every task in docs/architecture/TASKS.md is marked done or moved to docs/architecture/PENDING_DECISIONS.md, PROGRESS.md contains the final summary, and the last run of build, typecheck, lint and the full test suite exits 0 with its output shown in the conversation.
+```
 
 ## Escalation
 

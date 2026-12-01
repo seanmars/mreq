@@ -99,6 +99,17 @@ class SkillTextTest(unittest.TestCase):
         for heading in SHARED_SECTIONS:
             self.assertEqual(section(skill_text("govern"), heading), section(skill_text("define"), heading), heading)
 
+    def test_the_goal_of_mreq_govern_matches_its_steps(self):
+        # The user copies this command; each thing it checks must be something a step of the skill does.
+        text = skill_text("govern")
+        goal = re.search(r"(?m)^/goal (.+)$", section(text, "## Running under /goal")).group(1)
+        record = section(text, "## The record")
+        for name in re.findall(r"docs/architecture/([A-Z_]+\.md)", goal) + ["PROGRESS.md"]:
+            self.assertIn(f"`{name}`", record, name)
+        stop = section(text, "## Steps")
+        self.assertIn("Move each task that is not `done` to `PENDING_DECISIONS.md`", stop)
+        self.assertIn("the full test suite with the commands in `BASELINE.md`, after the last change. Show the output.", stop)
+
     def test_the_run_rule_is_stated_once_in_each_skill(self):
         # The section on denied calls holds it; a second copy in "The script" only drifts.
         for name in SCRIPTS:
