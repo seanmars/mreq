@@ -24,7 +24,7 @@ RUN_RULE = "Write every path with `/`, never with `\\`, on Windows too"
 HANDOFF_SKILLS = ("define", "grill", "apply", "close")
 HANDOFF_SECTION = "## Running another mreq skill"
 # Only the user starts these. Each agent marks that its own way.
-USER_ONLY = ("define", "close", "how", "graph", "pro", "terms")
+USER_ONLY = ("define", "close", "how", "graph", "pro", "terms", "govern")
 # The briefs the two subagents of mreq-apply's orchestrate mode read.
 BRIEFS = ("IMPLEMENTER.md", "VERIFIER.md")
 # A subagent reads only its brief, so the implementer's brief repeats these rules of mreq-apply word for word.
@@ -94,6 +94,22 @@ class SkillTextTest(unittest.TestCase):
             self.assertIn(RUN_RULE, text, name)
             self.assertTrue((SKILLS_DIR / f"mreq-{name}" / "scripts" / script).is_file(), name)
 
+    def test_mreq_govern_keeps_the_shared_sections(self):
+        # mreq-govern runs no script, so SCRIPTS leaves it out; it still asks and meets denied calls the same way.
+        for heading in SHARED_SECTIONS:
+            self.assertEqual(section(skill_text("govern"), heading), section(skill_text("define"), heading), heading)
+
+    def test_the_goal_of_mreq_govern_matches_its_steps(self):
+        # The user copies this command; each thing it checks must be something a step of the skill does.
+        text = skill_text("govern")
+        goal = re.search(r"(?m)^/goal (.+)$", section(text, "## Running under /goal")).group(1)
+        record = section(text, "## The record")
+        for name in re.findall(r"docs/architecture/([A-Z_]+\.md)", goal) + ["PROGRESS.md"]:
+            self.assertIn(f"`{name}`", record, name)
+        stop = section(text, "## Steps")
+        self.assertIn("Move each task that is not `done` to `PENDING_DECISIONS.md`", stop)
+        self.assertIn("the full test suite with the commands in `BASELINE.md`, after the last change. Show the output.", stop)
+
     def test_the_run_rule_is_stated_once_in_each_skill(self):
         # The section on denied calls holds it; a second copy in "The script" only drifts.
         for name in SCRIPTS:
@@ -147,7 +163,7 @@ class SkillTextTest(unittest.TestCase):
         self.assertFalse((SKILLS_DIR / "mreq-shared").exists())
 
     def test_the_user_only_guard_takes_every_agents_invocation(self):
-        for name in ("define", "close", "how", "graph"):
+        for name in ("define", "close", "how", "graph", "govern"):
             text = skill_text(name)
             self.assertIn(f"typed `/mreq-{name}` (`/mreq:mreq-{name}` with the Claude Code plugin, `$mreq-{name}` in Codex)", text, name)
             self.assertNotIn("Run only when the user typed", text, name)

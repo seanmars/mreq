@@ -4,6 +4,14 @@
 
 ### Added
 
+- `mreq-govern`: 長時間自主重構整個 codebase, 降低架構的 entropy. 只有使用者能呼叫, 適合搭配 `/goal`. 可以給一個路徑或領域限制範圍.
+  - 開始時問一次工作位置: 新的 worktree 與 branch `refactor/architecture-governance` (推薦), 或在目前的 checkout 建立 branch (只在 `git status` 乾淨時提供). 已經有 `docs/architecture/PROGRESS.md` 的非預設 branch 視為續跑, 不再問.
+  - Phase 0 只讀不改: 寫出 `docs/architecture/` 的 `MAP.md`, `DEPENDENCIES.md`, `STATE_OWNERSHIP.md`, `ENTROPY_INVENTORY.md`, `BASELINE.md` (含驗證指令) 與 `TASKS.md`. task 以 value ÷ risk 評分.
+  - 每個 batch: 找出全部 caller, 比較至少兩個設計, 補 characterization test, 遷移, 刪除舊實作, review diff, 執行 build, type check, lint 與全部測試, 加上防止退化的自動檢查, 最後 commit 並更新紀錄. 3 次內修不好時, 只丟棄這個 batch 的變更, 標記 `reverted`.
+  - 產品決策, 重大架構變更, 破壞相容的遷移, 資料或 schema 變更不實作, 寫進 `PENDING_DECISIONS.md`. batch 之間不問使用者.
+  - 不 push, 不 merge 到預設 branch, 不用 `--no-verify`.
+  - agent 有 `/goal` 指令 (例: Claude Code), 而且對話裡還沒有指名 mreq-govern 的 `/goal` 時, 問是否搭配 `/goal`. 與工作位置的問題一起問. 選 **Use /goal** (推薦) 時, 完成工作位置的設定, 給出可複製的 `/goal` 指令, 然後停止. 下一輪從 Phase 0 開始; 續跑時從選 task 開始. skill 是只有使用者能呼叫, 模型不能自己載入它. 所以要先執行 `/mreq-govern`, 再輸入 `/goal`.
+  - 結束時, 每個不是 `done` 的 task 都移到 `PENDING_DECISIONS.md`: `blocked` 放在它等待的決策下, `reverted` 寫出失敗原因, 剩下的 `todo` 寫出分數與沒有做的原因. 然後在最後一次修改之後, 再執行一次 build, type check, lint 與全部測試, 並顯示輸出. 這兩項對應 `/goal` 的條件.
 - `mreq-apply` 的 orchestrate 模式: `/mreq-apply [<path>] --orch`. 主 agent 是 orchestrator, 只管理文件. 每個 phase 由一個 subagent 實作, 再由另一個 subagent 驗證.
   - 開啟方式: 輸入有 `--orch`, 或使用者在對話裡用自己的話要求這個模式 (例: "orch mode", "用 orchestrator", "交給 subagent 做"). 這些字只出現在文件, findings 或工作的主題時不開啟. 無法判斷時不開啟. 開啟時, 進度訊息會說明. 已知的限制: Claude Code (2.1.332) 目前不會顯示 `mreq-apply` 的進度訊息, 畫面只有一行摘要; 這在 orchestrate 模式之前就存在.
   - phase 是 `## Tasks` 裡一個 `### ` 標題底下的 task. 第一個標題之前的 task 自成一個 phase. 沒有標題時, 全部 task 是一個 phase.
