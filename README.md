@@ -6,8 +6,9 @@
 |---|---|---|
 | `mreq-define` | 判斷意圖 (feature / issue / refactor / task),訪談,確認後產生文件. 小需求可以不寫文件, 直接實作,  Request for Proposal(RFP). 沒有給需求, 而且對話裡有 `mreq-pro` 或 `mreq-terms` 的結果時, 直接使用最新那一個結果給的 prompt 與答案 | 只有使用者 |
 | `mreq-grill` | 用四象限壓力測試文件,把結論寫回文件 | 使用者, agent |
-| `mreq-apply` | 逐項實作文件的 Tasks,更新 checkbox 和 Handoff. 加 `--orch` 改用 orchestrate 模式: 每個 phase 由一個 subagent 實作, 再由另一個 subagent 驗證 | 使用者, agent |
+| `mreq-apply` | 逐項實作文件的 Tasks,更新 checkbox 和 Handoff. 加 `--orch` 改用 orchestrate 模式: 每個 phase 由一個 subagent 實作, 再由另一個 subagent 驗證. `/mreq-setting orch --on` 之後不需要加 | 使用者, agent |
 | `mreq-close` | 核對程式碼與文件,通過後刪除文件 | 只有使用者 |
+| `mreq-setting` | 顯示或修改這個專案的 mreq 設定, 存在 `.mreq/settings.json` (個人設定, 不進版控). 目前只有 `orch`: `/mreq-setting orch --on` 讓 `mreq-apply` 預設使用 orchestrate 模式, `--off` 關閉, 不加 flag 只顯示 | 只有使用者 |
 | `mreq-how` | 先確認問題的解讀,再產生解說程式碼的離線 HTML,附 Mermaid 圖表與圖例,放在 session root 的 `.mreq/how/`. 加 `--plain` 改寫給企劃, PM 等非程式人員: 用功能名詞, 不放程式碼位置 | 只有使用者 |
 | `mreq-graph` | 先確認描述的解讀,再把描述畫成 Mermaid 圖表,產生附圖例的離線 HTML,放在 session root 的 `.mreq/graph/` | 只有使用者 |
 | `mreq-govern` | 長時間自主重構整個 codebase, 降低架構的 entropy. 先在 `docs/architecture/` 寫出架構地圖, 依賴, entropy 清單, baseline 與評分的 task 清單, 再一次做一個 task: 合併重複實作, 解除耦合, 用自動檢查鎖住邊界. 在獨立的 worktree 與 branch 工作, 每個 commit 都通過 build, lint 與全部測試, 不 push. 產品決策或破壞相容的修改不實作, 寫進 `PENDING_DECISIONS.md`. 開始時會問是否搭配 `/goal`: 選擇搭配時, 它給出可複製的 `/goal` 指令, 然後停止; 輸入指令後, 會一直執行到 `/goal` 的條件成立. 單一範圍的重構請用 `mreq-define` | 只有使用者 |
@@ -31,6 +32,8 @@ skill 之間能自動接續的地方, 不需要輸入指令. `mreq-define` 與 `
 agent 有選項提問的 tool 時, 每個問題都用選項回答: Claude Code 的 `AskUserQuestion`, Grok 的 `ask_user_question`, Antigravity 的 `ask_question`, Codex 的 `request_user_input` (只在 Plan mode). 選項沒有你要的答案時, 在選項下方的文字欄輸入. 沒有這種 tool 時, skill 用編號清單提問.
 
 orchestrate 模式: `/mreq-apply [<path>] --orch`. 也可以在對話裡用自己的話要求, 例: "用 orch mode", "用 orchestrator", "交給 subagent 做". 這些字只出現在文件, findings 或工作的主題時, 不會開啟; 無法判斷時也不開啟. 開啟時, 進度訊息會說明; Claude Code 目前不會顯示這則訊息, 畫面只有一行摘要. 主 agent 只管理文件, 不讀程式碼. 每個 phase 派一個 subagent 實作, 再派另一個 subagent 驗證; 驗證通過後, 主 agent 才把這個 phase 的 task 打勾. phase 是 `## Tasks` 裡一個 `### ` 標題底下的 task; 沒有標題時, 全部 task 是一個 phase. task 可以分成能各自檢查的階段時, `mreq-define` 會寫出這些標題. 驗證的 subagent 不會拿到實作的 subagent 的結論. 同一個 phase 驗證失敗兩次時, 主 agent 會問你. 驗證的 subagent 無法執行某個檢查時 (例: 檢查需要修改之前的程式碼), 主 agent 也會問你: 由它自己實作這個 phase, 接受閱讀的結論, 或停止. 這個模式使用的 token 比較多, 適合 task 多的文件. agent 不能 spawn 可以寫入檔案的 subagent 時, `mreq-apply` 改用一般模式.
+
+要讓 orchestrate 模式成為預設: `/mreq-setting orch --on`. 設定寫在專案的 `.mreq/settings.json`, 所以每個 agent 都讀同一份. 它是個人設定, 不進版控: 寫入時, `mreq.py` 會在 `.mreq/.gitignore` 加上 `settings.json` 這一行 (檔案不存在時建立它, 已經有的內容保留). 之後 `/mreq-apply` 不加 `--orch` 也使用這個模式, 其他 skill 自動接續 `mreq-apply` 時也是. 進度訊息會多一行 `Orchestrate: on`. 單次不使用: `/mreq-apply [<path>] --no-orch`, 或在對話裡說明. 關閉預設: `/mreq-setting orch --off`. 只看目前的值: `/mreq-setting orch`. 設定檔無法讀取時, `mreq-apply` 把設定當作 off, 並顯示 `Warning:`.
 
 `mreq-apply` 不會自己 commit. `mreq-close` 刪除前不檢查 git 狀態, 也不詢問. 沒有指定路徑, 而且只有一份 `done` 的文件時, `/mreq-close` 直接核對那一份. 要保留文件內容, 請先 commit, 再執行 `/mreq-close`.
 
@@ -84,6 +87,7 @@ skills/           # 只限使用者呼叫的 skill 另有 agents/openai.yaml (Co
 ├── mreq-grill/   # 複本: scripts/mreq.py, GRILL.md
 ├── mreq-apply/   # SKILL.md, ORCHESTRATOR.md, IMPLEMENTER.md, VERIFIER.md, 複本: scripts/mreq.py
 ├── mreq-close/   # 複本: scripts/mreq.py
+├── mreq-setting/ # 複本: scripts/mreq.py
 ├── mreq-how/     # SKILL.md, EXPLORER.md, WRITING.md, skeleton.html, 複本: scripts/page.py, scripts/check.mjs, vendor/ (Pele), MERMAID.md
 ├── mreq-graph/   # SKILL.md, WRITING.md, skeleton.html, 複本同 mreq-how
 ├── mreq-pro/

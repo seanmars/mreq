@@ -12,8 +12,16 @@
   - 不 push, 不 merge 到預設 branch, 不用 `--no-verify`.
   - agent 有 `/goal` 指令 (例: Claude Code), 而且對話裡還沒有指名 mreq-govern 的 `/goal` 時, 問是否搭配 `/goal`. 與工作位置的問題一起問. 選 **Use /goal** (推薦) 時, 完成工作位置的設定, 給出可複製的 `/goal` 指令, 然後停止. 下一輪從 Phase 0 開始; 續跑時從選 task 開始. skill 是只有使用者能呼叫, 模型不能自己載入它. 所以要先執行 `/mreq-govern`, 再輸入 `/goal`.
   - 結束時, 每個不是 `done` 的 task 都移到 `PENDING_DECISIONS.md`: `blocked` 放在它等待的決策下, `reverted` 寫出失敗原因, 剩下的 `todo` 寫出分數與沒有做的原因. 然後在最後一次修改之後, 再執行一次 build, type check, lint 與全部測試, 並顯示輸出. 這兩項對應 `/goal` 的條件.
+- `mreq-setting`: 顯示或修改專案的 mreq 設定. 只有使用者能呼叫. 目前只有 `orch` 一個設定.
+  - `/mreq-setting orch --on` 讓 `mreq-apply` 在這個專案預設使用 orchestrate 模式, 不需要每次加 `--orch`. `--off` 關閉. 不加 flag 時只顯示目前的值.
+  - 設定存在專案根目錄的 `.mreq/settings.json`. 每個 agent 的 skill 都讀這一份. 檔案不存在時, 每個設定都是 off.
+  - 設定是個人設定, 不進版控. `mreq.py` 寫入設定之前, 先確認 `.mreq/.gitignore` 有 `settings.json` 這一行: 檔案不存在時建立它, 存在時保留原有的內容並加上這一行.
+  - `mreq.py` 新增 `setting orch [--on|--off]` 指令, 它是唯一寫這個檔案的程式. 設定檔不是合法的 JSON object 時, 指令不覆寫它, 只回報錯誤.
+  - 設定是 on 時, `mreq.py progress` 多印一行 `Orchestrate: on`. `mreq-apply` 只依這一行判斷, 不自己讀設定檔, 所以不多一次 tool call. 設定檔無法讀取時, `progress` 印出 `Warning:`, 設定當作 off.
+  - 單次不使用這個模式: `/mreq-apply [<path>] --no-orch`, 或在對話裡要求. 它優先於設定, 也優先於 `--orch`.
+  - 其他 skill 自動接續 `mreq-apply` 時 (例: `mreq-close` 帶 findings 交回), 設定同樣有效.
 - `mreq-apply` 的 orchestrate 模式: `/mreq-apply [<path>] --orch`. 主 agent 是 orchestrator, 只管理文件. 每個 phase 由一個 subagent 實作, 再由另一個 subagent 驗證.
-  - 開啟方式: 輸入有 `--orch`, 或使用者在對話裡用自己的話要求這個模式 (例: "orch mode", "用 orchestrator", "交給 subagent 做"). 這些字只出現在文件, findings 或工作的主題時不開啟. 無法判斷時不開啟. 開啟時, 進度訊息會說明. 已知的限制: Claude Code (2.1.332) 目前不會顯示 `mreq-apply` 的進度訊息, 畫面只有一行摘要; 這在 orchestrate 模式之前就存在.
+  - 開啟方式: 輸入有 `--orch`, 使用者在對話裡用自己的話要求這個模式 (例: "orch mode", "用 orchestrator", "交給 subagent 做"), 或專案的 `orch` 設定是 on (見 `mreq-setting`). 這些字只出現在文件, findings 或工作的主題時不開啟. 無法判斷使用者是否要求時, 視為沒有要求. 開啟時, 進度訊息會說明. 已知的限制: Claude Code (2.1.332) 目前不會顯示 `mreq-apply` 的進度訊息, 畫面只有一行摘要; 這在 orchestrate 模式之前就存在.
   - phase 是 `## Tasks` 裡一個 `### ` 標題底下的 task. 第一個標題之前的 task 自成一個 phase. 沒有標題時, 全部 task 是一個 phase.
   - 證明修改之前的程式碼的 task 永遠自成一個 phase: `refactor` 的 pin task (第一個 task), 與 `issue` 的重現 bug 和確認 root cause (前兩個 task). 文件把其他 task 放在同一個 phase, 或沒有標題時, orchestrator 把那個 phase 拆成兩個: 先這些 task, 再其他 task. verifier 在整個 phase 完成後才檢查, 所以它們與修改在同一個 phase 時, 它無法在修改前的程式碼上執行 pin 或 Repro.
   - `issue`: implementer 完成 phase 之後, orchestrator 先把它回報的 **Root cause** 寫進 `## Root Cause`, 再派 verifier. verifier 對照程式碼檢查這個原因; `## Root Cause` 還寫著 `Not verified yet` 是 finding. Repro 在修正之前的 phase 要顯示 Actual (bug 存在), 在有修正的 phase 與它之後的每個 phase 要顯示 Expected.
@@ -40,7 +48,7 @@
 - `refactor` 的 template 有兩個 phase 標題: `### Pin` 與 `### Refactor`. `issue` 的 template 也有兩個: `### Reproduce` (重現 bug, 確認 root cause) 與 `### Fix` (修正, 執行相關測試). `mreq-define` 一律保留這兩個標題, 並改用文件的語言命名: 第一個 phase 只放對照修改之前的程式碼來證明的 task, 修改程式碼的 task 在之後的 phase.
 - `mreq-grill` 修改 `## Tasks` 時保留 `### ` 標題, 新 task 放在所屬的 phase 底下. `refactor` 與 `issue` 文件的第一個 phase 不放其他 task.
 - `mreq-apply` 收到 `mreq-close` 的 findings 時, 文件有 `### ` 標題的話, 把 findings 放在最後一個新標題底下.
-- `mreq-apply` 的 `argument-hint` 改為 `[<path>] [--orch]`.
+- `mreq-apply` 的 `argument-hint` 改為 `[<path>] [--orch|--no-orch]`.
 - `mreq-close` 的 Step 3 與 `mreq-apply` 的 verifier 使用相同的稽核規則:
   - "沒要求的內容" 只列程式碼加上的行為 (接受的輸入, 輸出, 錯誤訊息的文字). 程式碼的寫法不列. `## Open` 已經有的項目也不列: 它本來就會進報告.
   - 檢查會寫入檔案時, 新路徑在專案內, 檢查後用一個指令刪除檔案. 刪除被拒絕時, 只在報告列出檔案.

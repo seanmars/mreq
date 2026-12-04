@@ -17,7 +17,8 @@ TASK_SKILLS = ("define", "grill", "apply", "close")
 PAGE_SKILLS = ("how", "graph")
 # Each file in shared/, and the skills that hold a copy of it at the same path.
 COPIES = {
-    "scripts/mreq.py": TASK_SKILLS,
+    # mreq-setting works on no document; it runs the script's "setting" command.
+    "scripts/mreq.py": TASK_SKILLS + ("setting",),
     "GRILL.md": ("define", "grill"),
     "scripts/page.py": PAGE_SKILLS,
     "scripts/check.mjs": PAGE_SKILLS,

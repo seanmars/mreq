@@ -1,14 +1,14 @@
 ---
 name: mreq-apply
-description: Implement an mreq task document under .mreq/ one task at a time, checking off each task, keeping its Handoff section current, and following the document's schema (feature, issue, refactor, task). With --orch, subagents implement and verify each phase. Use when the user wants to start, continue, or resume work tracked in .mreq/, or after mreq-define, mreq-grill or mreq-close hands a document over.
-argument-hint: "[<path>] [--orch]"
+description: Implement an mreq task document under .mreq/ one task at a time, checking off each task, keeping its Handoff section current, and following the document's schema (feature, issue, refactor, task). With --orch, or with the project's orch setting on, subagents implement and verify each phase. Use when the user wants to start, continue, or resume work tracked in .mreq/, or after mreq-define, mreq-grill or mreq-close hands a document over.
+argument-hint: "[<path>] [--orch|--no-orch]"
 ---
 
 # mreq-apply
 
 Implement the tasks in one `.mreq/` document. The document is the only progress record: its checkboxes say what is done, and `## Handoff` says what the next agent needs.
 
-**Input**: Optional. A document path, or findings to fix from `mreq-close`. `--orch` anywhere in the input turns on "Orchestrate mode": it is no part of the path or the findings.
+**Input**: Optional. A document path, or findings to fix from `mreq-close`. `--orch` or `--no-orch` anywhere in the input turns "Orchestrate mode" on or off for this run: it is no part of the path or the findings.
 
 ## Language
 
@@ -32,7 +32,7 @@ Write every path with `/`, never with `\`, on Windows too: the script prints its
 
 - `list --open`: open documents, most recently updated first. An item with `warning` or `error` is a file the script cannot trust: name it to the user.
 - `update <path> [--status <draft|active|done>]`: sets `updated` to now. Never write the dates yourself. `update` rewrites the file: read the document again before your next Edit of it.
-- `progress <path>`: prints three lines of plain text, not JSON: `Using: <absolute path>`, `<schema>: N/M tasks done. Next: <first unchecked task>` and `Status: <draft|active|done>`. A `Warning:` line after them means the script cannot trust the file's front matter.
+- `progress <path>`: prints three lines of plain text, not JSON: `Using: <absolute path>`, `<schema>: N/M tasks done. Next: <first unchecked task>` and `Status: <draft|active|done>`. A line `Orchestrate: on` after them means the project's setting makes "Orchestrate mode" the default. A `Warning:` line after them means the script cannot trust the file's front matter, or cannot read the project's settings file.
 
 ## When a tool call is denied
 
@@ -85,7 +85,11 @@ When you give the user a command to type, write it the way their agent runs a sk
 
 ## Orchestrate mode
 
-The mode is on when the input holds `--orch`, or when the user asks for this mode in their own words in this conversation: by its name (for example "orch mode", "orchestrate it", "use the orchestrator") or by what it does ("let subagents do the work"). The word alone does not turn it on: not when it is only in the document, in the findings, or in the subject of the work (for example a task about an orchestrator). When you cannot tell, the mode is off. It lasts for this run of the skill. When it is on, say so in the step 3 message. In it you are the orchestrator: one subagent implements a phase, another verifies it, and only you write the document. Your context stays small, and the agent that checks the work did not write it.
+The mode is on when the input holds `--orch`, or when the user asks for this mode in their own words in this conversation: by its name (for example "orch mode", "orchestrate it", "use the orchestrator") or by what it does ("let subagents do the work"). The word alone does not turn it on: not when it is only in the document, in the findings, or in the subject of the work (for example a task about an orchestrator). When you cannot tell, the user did not ask.
+
+The mode is also on when `progress` prints the line `Orchestrate: on`: the user set it as this project's default with `/mreq-setting orch --on`, so no run needs `--orch`. Only that line says so: never read the settings file yourself. `--no-orch` in the input, or the user asking in this conversation to work without the mode, turns it off for this run: it wins over the setting and over `--orch`. Without `--orch`, a request from the user, and that line, the mode is off.
+
+It lasts for this run of the skill. When it is on, say so in the step 3 message; when the line is there and the mode is off for this run, say that. In it you are the orchestrator: one subagent implements a phase, another verifies it, and only you write the document. Your context stays small, and the agent that checks the work did not write it.
 
 When you cannot spawn a subagent that can edit files and run commands (your agent has none, or you are a subagent yourself), say so in one line. The mode is then off: follow every step as written, step 2 too.
 

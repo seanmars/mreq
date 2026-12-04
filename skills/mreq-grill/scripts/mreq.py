@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""Create, list, touch, show progress of, and delete mreq task documents under <project>/.mreq/."""
+"""Create, list, touch, show progress of, and delete mreq task documents under <project>/.mreq/, and keep the project's settings there."""
 
 import argparse
 import json
@@ -17,6 +17,12 @@ SCHEMAS = ("feature", "issue", "refactor", "task")
 STATUSES = ("draft", "active", "done")
 FIELDS = ("title", "desc", "date", "schema", "status", "updated")
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates"
+# The settings are in .mreq/ too. The file is no ".md", so no command takes it for a document.
+# They are one user's choice, so .mreq/.gitignore keeps the file out of version control.
+SETTINGS_FILE = "settings.json"
+IGNORE_FILE = ".gitignore"
+# Each setting is on or off; a setting the file does not hold is off.
+SETTINGS = ("orch",)
 SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 MAX_SLUG = 60
 FIELD_RE = re.compile(r"^([A-Za-z_][\w-]*):(.*)$")
@@ -215,6 +221,34 @@ def read_document(command: str, path: Path) -> tuple[list, str, dict]:
     return lines, body, meta
 
 
+def read_settings(directory: Path) -> dict:
+    """The settings in <directory>/settings.json; none when there is no such file.
+
+    A ValueError says why a file that is there cannot be used.
+    """
+    path = directory / SETTINGS_FILE
+    if not path.is_file():
+        return {}
+    try:
+        settings = json.loads(read_text(path))
+    except json.JSONDecodeError:
+        raise ValueError("not valid JSON") from None
+    if not isinstance(settings, dict):
+        raise ValueError("not a JSON object")
+    return settings
+
+
+def ignore_settings(directory: Path) -> None:
+    """Make sure <directory>/.gitignore names the settings file; keep every line it already holds."""
+    path = directory / IGNORE_FILE
+    text = read_text(path) if path.is_file() else ""
+    if any(line.strip().lstrip("/") == SETTINGS_FILE for line in text.split("\n")):
+        return
+    if text and not text.endswith("\n"):
+        text += "\n"
+    write_text(path, text + SETTINGS_FILE + "\n")
+
+
 def cmd_new(args: argparse.Namespace) -> dict:
     if not SLUG_RE.fullmatch(args.slug):
         raise SystemExit(f"invalid slug {args.slug!r}: use kebab-case, e.g. fix-login-timeout")
@@ -298,8 +332,32 @@ def cmd_progress(args: argparse.Namespace) -> str:
         f"{meta['schema']}: {tasks['done']}/{tasks['total']} tasks done. Next: {next_task(body)}",
         f"Status: {meta.get('status') or 'none'}",
     ]
+    # The settings of the document's own .mreq/. mreq-apply reads this line, so it needs no second command.
+    try:
+        if read_settings(path.parent).get("orch") is True:
+            out.append("Orchestrate: on")
+    except (OSError, ValueError) as err:
+        # A settings file that cannot be read must not stop the work: the setting is off, and the user is told.
+        out.append(f"Warning: {show(path.parent / SETTINGS_FILE)}: {describe(err)}; the orch setting is read as off")
     out.extend(f"Warning: {found}" for found in warnings(meta, lines))
     return "\n".join(out)
+
+
+def cmd_setting(args: argparse.Namespace) -> dict:
+    directory = mreq_directory()
+    path = directory / SETTINGS_FILE
+    try:
+        settings = read_settings(directory)
+    except (OSError, ValueError) as err:
+        # Never write over a file that cannot be read: it may hold what the user wrote by hand.
+        raise SystemExit(f"setting: {show(path)}: {describe(err)}; fix the file or delete it")
+    if args.value is not None:
+        settings[args.name] = args.value
+        directory.mkdir(exist_ok=True)
+        # Before the settings file, so the file is never there without the line that ignores it.
+        ignore_settings(directory)
+        write_text(path, json.dumps(settings, ensure_ascii=False, indent=2) + "\n")
+    return {"path": show(path), args.name: settings.get(args.name) is True}
 
 
 def cmd_delete(args: argparse.Namespace) -> dict:
@@ -336,6 +394,13 @@ def main() -> None:
     prog = sub.add_parser("progress", help="print the progress lines: Using, tasks done / next, and Status")
     prog.add_argument("path")
     prog.set_defaults(run=cmd_progress)
+
+    setting = sub.add_parser("setting", help="print a project setting, or turn it on or off")
+    setting.add_argument("name", choices=SETTINGS)
+    switch = setting.add_mutually_exclusive_group()
+    switch.add_argument("--on", dest="value", action="store_const", const=True, help="turn the setting on")
+    switch.add_argument("--off", dest="value", action="store_const", const=False, help="turn the setting off")
+    setting.set_defaults(run=cmd_setting)
 
     delete = sub.add_parser("delete", help="delete a task document")
     delete.add_argument("path")

@@ -15,16 +15,19 @@ SCRIPTS = {
     "grill": "mreq.py",
     "apply": "mreq.py",
     "close": "mreq.py",
+    "setting": "mreq.py",
     "how": "page.py",
     "graph": "page.py",
 }
 SHARED_SECTIONS = ("## Asking the user", "## When a tool call is denied")
+# mreq-setting asks the user nothing, so it holds no "## Asking the user".
+ASKS_NOTHING = ("setting",)
 RUN_RULE = "Write every path with `/`, never with `\\`, on Windows too"
 # The skills that start another mreq skill, and the section that says how in every agent.
 HANDOFF_SKILLS = ("define", "grill", "apply", "close")
 HANDOFF_SECTION = "## Running another mreq skill"
 # Only the user starts these. Each agent marks that its own way.
-USER_ONLY = ("define", "close", "how", "graph", "pro", "terms", "govern")
+USER_ONLY = ("define", "close", "how", "graph", "pro", "terms", "govern", "setting")
 # The briefs the two subagents of mreq-apply's orchestrate mode read.
 BRIEFS = ("IMPLEMENTER.md", "VERIFIER.md")
 # A subagent reads only its brief, so the implementer's brief repeats these rules of mreq-apply word for word.
@@ -82,7 +85,8 @@ def orchestrator_loop() -> str:
 class SkillTextTest(unittest.TestCase):
     def test_shared_sections_are_word_for_word_the_same(self):
         for heading in SHARED_SECTIONS:
-            copies = {name: section(skill_text(name), heading) for name in SCRIPTS}
+            names = [name for name in SCRIPTS if not (heading == "## Asking the user" and name in ASKS_NOTHING)]
+            copies = {name: section(skill_text(name), heading) for name in names}
             self.assertTrue(copies["define"], heading)
             for name, copy in copies.items():
                 self.assertEqual(copy, copies["define"], f"{heading} in mreq-{name} differs from mreq-define")
@@ -163,7 +167,7 @@ class SkillTextTest(unittest.TestCase):
         self.assertFalse((SKILLS_DIR / "mreq-shared").exists())
 
     def test_the_user_only_guard_takes_every_agents_invocation(self):
-        for name in ("define", "close", "how", "graph", "govern"):
+        for name in ("define", "close", "how", "graph", "govern", "setting"):
             text = skill_text(name)
             self.assertIn(f"typed `/mreq-{name}` (`/mreq:mreq-{name}` with the Claude Code plugin, `$mreq-{name}` in Codex)", text, name)
             self.assertNotIn("Run only when the user typed", text, name)
@@ -196,7 +200,7 @@ class SkillTextTest(unittest.TestCase):
         loop = orchestrator_loop()
         for brief in BRIEFS:
             self.assertIn(f"`${{CLAUDE_SKILL_DIR}}/{brief}`, written as an absolute path", loop, brief)
-        self.assertIn('argument-hint: "[<path>] [--orch]"', skill_text("apply"))
+        self.assertIn('argument-hint: "[<path>] [--orch|--no-orch]"', skill_text("apply"))
 
     def test_the_implementer_brief_keeps_the_rules_it_copies(self):
         implementer = brief_text("IMPLEMENTER.md")
@@ -240,7 +244,38 @@ class SkillTextTest(unittest.TestCase):
         mode = orchestrate_mode()
         self.assertIn("The mode is on when the input holds `--orch`, or when the user asks for this mode", mode)
         self.assertIn("The word alone does not turn it on", mode)
-        self.assertIn("When you cannot tell, the mode is off.", mode)
+        self.assertIn("When you cannot tell, the user did not ask.", mode)
+        self.assertIn("Without `--orch`, a request from the user, and that line, the mode is off.", mode)
+
+    def test_the_orch_setting_is_read_from_the_progress_line(self):
+        # The script prints the line and mreq-apply acts on it: the two must name the same words.
+        line = "Orchestrate: on"
+        self.assertIn(f'out.append("{line}")', (ROOT / "shared" / "scripts" / "mreq.py").read_text(encoding="utf-8"))
+        apply, mode = skill_text("apply"), orchestrate_mode()
+        self.assertIn(f"A line `{line}` after them", section(apply, "## The script"))
+        self.assertIn(f"The mode is also on when `progress` prints the line `{line}`", mode)
+        # A second read of the file costs a tool call, and an agent may read it another way than the script does.
+        self.assertIn("never read the settings file yourself", mode)
+        self.assertIn("`/mreq-setting orch --on`", mode)
+
+    def test_one_run_can_leave_the_orch_setting_out(self):
+        # With the setting on, a small document would otherwise need two more commands to work without subagents.
+        mode = orchestrate_mode()
+        self.assertIn("`--no-orch` in the input, or the user asking in this conversation to work without the mode, turns it off for this run", mode)
+        self.assertIn("it wins over the setting and over `--orch`", mode)
+        self.assertIn("when the line is there and the mode is off for this run, say that", mode)
+        setting = skill_text("setting")
+        self.assertIn("`--no-orch` in its input turns the mode off for one run", setting)
+        self.assertIn('argument-hint: "orch [--on|--off]"', setting)
+
+    def test_only_the_script_writes_the_settings(self):
+        setting = skill_text("setting")
+        self.assertIn("Never read or edit the settings file yourself: the script is its only writer.", setting)
+        # The script writes the line, so the skill must not tell the user the file is committed.
+        self.assertIn("the script keeps the file out of git with `.mreq/.gitignore`", setting)
+        self.assertIn('IGNORE_FILE = ".gitignore"', (ROOT / "shared" / "scripts" / "mreq.py").read_text(encoding="utf-8"))
+        for command in ("`setting orch`", "`setting orch --on`, `setting orch --off`"):
+            self.assertIn(f"- {command}:", section(setting, "## The script"), command)
 
     def test_every_skill_that_writes_tasks_names_the_phase_heading(self):
         # mreq-define writes the headings; mreq-grill and mreq-apply must keep them when they add tasks.

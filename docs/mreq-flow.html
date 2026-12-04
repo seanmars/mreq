@@ -254,7 +254,7 @@ footer { color: var(--ink-faint); font-size: 16px; text-align: center; margin-to
 <header class="hero">
   <div class="seal">流程圖</div>
   <h1>mreq skill 流程圖</h1>
-  <p>mreq 的 8 個 skill 各自做什麼, 以及它們怎麼交接. 每一項說明都對照 <code>skills/</code> 底下的 <code>SKILL.md</code>, 它引用的檔案, 與 script. 每張圖都可以用圖上的 + 與 − 按鈕縮放, 放大後可以拖曳.</p>
+  <p>mreq 的 9 個 skill 各自做什麼, 以及它們怎麼交接. 每一項說明都對照 <code>skills/</code> 底下的 <code>SKILL.md</code>, 它引用的檔案, 與 script. 每張圖都可以用圖上的 + 與 − 按鈕縮放, 放大後可以拖曳.</p>
 </header>
 
 <!-- ============================== 0 ============================== -->
@@ -282,8 +282,9 @@ footer { color: var(--ink-faint); font-size: 16px; text-align: center; margin-to
     <tr><th>skill</th><th>工作</th><th>產出</th><th>寫入的地方</th></tr>
     <tr><td><code>mreq-define</code></td><td>分類需求, 訪談, 重述, 取得確認</td><td>一份任務文件. 使用者選擇不寫文件時, 直接實作</td><td><code>.mreq/*.md</code>. 只有不寫文件的流程會改程式碼</td></tr>
     <tr><td><code>mreq-grill</code></td><td>用四象限壓力測試一份文件</td><td>寫回文件的決策, 假設與未決事項</td><td>只有被 grill 的那一份文件</td></tr>
-    <tr><td><code>mreq-apply</code></td><td>一次實作一個 task. 有 <code>--orch</code> 時, subagent 一次實作並驗證一個 phase</td><td>程式碼, 勾選的 task, 最新的 <code>## Handoff</code></td><td>程式碼與那一份文件</td></tr>
+    <tr><td><code>mreq-apply</code></td><td>一次實作一個 task. 有 <code>--orch</code>, 或專案的 <code>orch</code> 設定是 on 時, subagent 一次實作並驗證一個 phase</td><td>程式碼, 勾選的 task, 最新的 <code>## Handoff</code></td><td>程式碼與那一份文件</td></tr>
     <tr><td><code>mreq-close</code></td><td>核對程式碼是否做到文件約定的內容</td><td>報告</td><td>不改程式碼, 不改文件. 最後刪除文件</td></tr>
+    <tr><td><code>mreq-setting</code></td><td>顯示或修改專案的設定. 目前只有 <code>orch</code>: <code>mreq-apply</code> 是否預設使用 orchestrate 模式</td><td>設定現在的值</td><td><code>.mreq/settings.json</code> 與 <code>.mreq/.gitignore</code></td></tr>
     <tr><td><code>mreq-how</code></td><td>解說一段程式碼怎麼運作</td><td>一頁離線 HTML</td><td>session root 的 <code>.mreq/how/</code></td></tr>
     <tr><td><code>mreq-graph</code></td><td>把描述畫成 Mermaid 圖</td><td>一頁離線 HTML</td><td>session root 的 <code>.mreq/graph/</code></td></tr>
     <tr><td><code>mreq-pro</code></td><td>改寫 prompt, 要求頂尖專家的做法</td><td>四題的答案與新 prompt</td><td>只在對話裡</td></tr>
@@ -509,15 +510,16 @@ stateDiagram-v2
     <tr><th>skill</th><th>輸入</th><th>使用者</th><th>agent</th><th>front matter</th></tr>
     <tr><td><code>mreq-define</code></td><td><code>[&lt;request&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
     <tr><td><code>mreq-grill</code></td><td><code>[&lt;path&gt;] [&lt;focus&gt;]</code></td><td>可以</td><td>可以</td><td>沒有限制</td></tr>
-    <tr><td><code>mreq-apply</code></td><td><code>[&lt;path&gt;] [--orch]</code>, 或 findings</td><td>可以</td><td>可以</td><td>沒有限制</td></tr>
+    <tr><td><code>mreq-apply</code></td><td><code>[&lt;path&gt;] [--orch|--no-orch]</code>, 或 findings</td><td>可以</td><td>可以</td><td>沒有限制</td></tr>
     <tr><td><code>mreq-close</code></td><td><code>[&lt;path&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
+    <tr><td><code>mreq-setting</code></td><td><code>orch [--on|--off]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
     <tr><td><code>mreq-how</code></td><td><code>[--plain] &lt;question&gt;</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
     <tr><td><code>mreq-graph</code></td><td><code>&lt;description&gt;</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
     <tr><td><code>mreq-pro</code></td><td><code>[&lt;prompt&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
     <tr><td><code>mreq-terms</code></td><td><code>[&lt;prompt&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
   </table>
   <p>「誰能呼叫」由各 agent 自己的設定控制. Claude Code, Grok 與 Antigravity 讀 <code>SKILL.md</code> 的 <code>disable-model-invocation</code>. Codex 不讀它, 改讀 <code>agents/openai.yaml</code> 的 <code>allow_implicit_invocation: false</code>; 每個「只有使用者能呼叫」的 skill 都有這個檔案. 其他 agent 可能兩者都不讀.</p>
-  <p>所以 <code>mreq-define</code>, <code>mreq-close</code>, <code>mreq-how</code> 與 <code>mreq-graph</code> 都在開頭寫明: agent 自己讀到這個檔案時, 停下來, 請使用者輸入指令. 使用者用任何一種方式呼叫都算: <code>/mreq-close</code>, plugin 的 <code>/mreq:mreq-close</code>, Codex 的 <code>$mreq-close</code>, 或直接點名. <code>mreq-pro</code> 與 <code>mreq-terms</code> 沒有這一段: 它們只在 description 寫明, 例: "Use only when the user invokes it: /mreq-pro, or $mreq-pro in Codex".</p>
+  <p>所以 <code>mreq-define</code>, <code>mreq-close</code>, <code>mreq-setting</code>, <code>mreq-how</code> 與 <code>mreq-graph</code> 都在開頭寫明: agent 自己讀到這個檔案時, 停下來, 請使用者輸入指令. 使用者用任何一種方式呼叫都算: <code>/mreq-close</code>, plugin 的 <code>/mreq:mreq-close</code>, Codex 的 <code>$mreq-close</code>, 或直接點名. <code>mreq-pro</code> 與 <code>mreq-terms</code> 沒有這一段: 它們只在 description 寫明, 例: "Use only when the user invokes it: /mreq-pro, or $mreq-pro in Codex".</p>
 
   <h3>任務文件的 skill 與 mreq.py</h3>
   <figure class="diagram">
@@ -526,6 +528,7 @@ flowchart TD
   subgraph ONLYU["只有使用者能呼叫"]
     DEF["mreq-define"]:::skill
     CLOSE["mreq-close"]:::skill
+    SETTING["mreq-setting"]:::skill
   end
   subgraph ANY["使用者與 agent 都能呼叫"]
     GRILL["mreq-grill"]:::skill
@@ -537,15 +540,19 @@ flowchart TD
     UPD["update [--status]"]:::script
     PROG["progress"]:::script
     DEL["delete"]:::script
+    SET["setting orch<br>[--on|--off]"]:::script
   end
   DEF --> NEW & LIST
   GRILL --> LIST & UPD
   APPLY --> LIST & UPD & PROG
   CLOSE --> LIST & DEL
+  SETTING --> SET
   NEW -- "讀取" --> TPL[("mreq-define/templates/<br>feature, issue,<br>refactor, task")]:::doc
   NEW & UPD & DEL --> MREQ[(".mreq/*.md<br>位於 git root")]:::doc
+  SET -- "讀寫" --> CFG[(".mreq/settings.json<br>位於 git root,<br>由 .mreq/.gitignore 排除")]:::doc
+  PROG -- "讀取 orch" --> CFG
     </script>
-    <figcaption>四個 skill 各自執行自己的 mreq.py. 只有 mreq-define 有 templates, 所以只有它能執行 new. mreq-define 與 mreq-grill 另外讀自己的 GRILL.md</figcaption>
+    <figcaption>五個 skill 各自執行自己的 mreq.py. 只有 mreq-define 有 templates, 所以只有它能執行 new. 只有 setting 指令寫 settings.json; progress 讀它, 把 orch 設定交給 mreq-apply. mreq-define 與 mreq-grill 另外讀自己的 GRILL.md</figcaption>
   </figure>
 
   <h3>頁面的 skill 與 page.py</h3>
@@ -565,7 +572,7 @@ flowchart TD
   <h3>多個 skill 使用的檔案</h3>
   <table>
     <tr><th>檔案</th><th>內容</th><th>有複本的 skill</th></tr>
-    <tr><td><code>scripts/mreq.py</code></td><td>建立, 列出, 更新, 顯示進度, 刪除 <code>.mreq/</code> 底下的任務文件</td><td>define, grill, apply, close</td></tr>
+    <tr><td><code>scripts/mreq.py</code></td><td>建立, 列出, 更新, 顯示進度, 刪除 <code>.mreq/</code> 底下的任務文件, 並讀寫專案的設定</td><td>define, grill, apply, close, setting</td></tr>
     <tr><td><code>GRILL.md</code></td><td>grill 的方法: 四象限, 焦點, 後續輪次, 訪談規則, 限制</td><td>define, grill</td></tr>
     <tr><td><code>scripts/page.py</code></td><td>建立並檢查離線頁面</td><td>how, graph</td></tr>
     <tr><td><code>scripts/check.mjs</code></td><td>在 Node 裡用 Pele 繪製每張圖, 讓 build 看到瀏覽器會顯示的錯誤</td><td>how, graph</td></tr>
@@ -581,8 +588,9 @@ flowchart TD
     <tr><td><code>new --schema --slug --title --desc</code></td><td>在 git root 建立 <code>.mreq/&lt;yyyyMMdd-HHmmss&gt;-&lt;slug&gt;.md</code>. 內容來自對應的 template. status 是 <code>draft</code>. slug 必須是 kebab-case, 最多 60 字元. title 與 desc 只能一行.</td><td>mreq-define</td></tr>
     <tr><td><code>list [--open]</code></td><td>列出每份文件的 front matter 與 <code>## Tasks</code> 的勾選進度. 最近更新的排前面. <code>--open</code> 排除 <code>done</code>. 有 <code>warning</code> 或 <code>error</code> 的項目是 script 不能信任的檔案: 要告知使用者.</td><td>define, grill, apply, close</td></tr>
     <tr><td><code>update &lt;path&gt; [--status]</code></td><td>把 <code>updated</code> 設為現在. 可以同時改 status. 它會重寫檔案, 所以下一次 Edit 前要再讀一次文件.</td><td>grill, apply</td></tr>
-    <tr><td><code>progress &lt;path&gt;</code></td><td>印出三行純文字 (不是 JSON): <code>Using: 絕對路徑</code>, <code>schema: N/M tasks done. Next: 第一個未勾選的 task</code> 與 <code>Status: status</code>. 全部勾選時 Next 是 <code>none</code>. front matter 的 status 或 schema 不合法時, 多印 <code>Warning:</code> 行.</td><td>mreq-apply</td></tr>
+    <tr><td><code>progress &lt;path&gt;</code></td><td>印出三行純文字 (不是 JSON): <code>Using: 絕對路徑</code>, <code>schema: N/M tasks done. Next: 第一個未勾選的 task</code> 與 <code>Status: status</code>. 全部勾選時 Next 是 <code>none</code>. 專案的 <code>orch</code> 設定是 on 時, 多印一行 <code>Orchestrate: on</code>. front matter 的 status 或 schema 不合法, 或設定檔無法讀取時, 多印 <code>Warning:</code> 行; 設定檔無法讀取時, 設定當作 off.</td><td>mreq-apply</td></tr>
     <tr><td><code>delete &lt;path&gt;</code></td><td>刪除文件. 拒絕 <code>.mreq/</code> 以外的檔案, 也拒絕沒有 mreq front matter 的檔案.</td><td>mreq-close</td></tr>
+    <tr><td><code>setting orch [--on|--off]</code></td><td>印出設定檔的路徑與 <code>orch</code> 的值. 有 <code>--on</code> 或 <code>--off</code> 時, 先把值寫進 git root 的 <code>.mreq/settings.json</code>. 設定是個人設定, 不進版控: 寫入之前, 它先確認 <code>.mreq/.gitignore</code> 有 <code>settings.json</code> 這一行, 沒有時加上, 並保留檔案原有的內容. 檔案不存在時, 值是 <code>false</code>. 檔案不是合法的 JSON object 時, 不覆寫它, 只回報錯誤.</td><td>mreq-setting</td></tr>
   </table>
   <p><code>progress</code> 以外的指令都印出 JSON. 路徑一律用 <code>/</code>. <code>.mreq/</code> 位於 git root; 不是 git repository 時, 目前的目錄就是專案的根目錄.</p>
 
@@ -1031,7 +1039,7 @@ flowchart TD
 <!-- ============================== 4 ============================== -->
 <section class="block" id="apply">
   <h2><span class="stamp" aria-hidden="true">行</span>mreq-apply</h2>
-  <p class="lede">一次實作一個 task. 文件是唯一的進度紀錄: checkbox 表示完成了什麼, <code>## Handoff</code> 表示下一個 agent 需要知道什麼. 輸入是選用的: 文件路徑, 或 <code>mreq-close</code> 交來要修的 findings. 輸入裡的 <code>--orch</code> 開啟 orchestrate 模式: 它不是路徑或 findings 的一部分. 使用者與 agent 都能呼叫.</p>
+  <p class="lede">一次實作一個 task. 文件是唯一的進度紀錄: checkbox 表示完成了什麼, <code>## Handoff</code> 表示下一個 agent 需要知道什麼. 輸入是選用的: 文件路徑, 或 <code>mreq-close</code> 交來要修的 findings. 輸入裡的 <code>--orch</code> 或 <code>--no-orch</code> 在這一次執行開啟或關閉 orchestrate 模式: 它不是路徑或 findings 的一部分. 使用者與 agent 都能呼叫.</p>
   <figure class="diagram">
     <script type="text/x-mermaid">
 flowchart TD
@@ -1121,11 +1129,11 @@ flowchart TD
 
 <section class="block" id="apply-orchestrate">
   <h2><span class="stamp sub" aria-hidden="true">派</span>Orchestrate 模式</h2>
-  <p>輸入有 <code>--orch</code>, 或使用者在對話裡用自己的話要求這個模式時開啟: 說出名稱 (例: "orch mode", "用 orchestrator"), 或說出它做的事 ("交給 subagent 做"). 這些字只出現在文件, findings 或工作的主題時不開啟; 無法判斷時也不開啟. 只在這一次執行有效. 開啟時, Step 3 的進度訊息會說明; Claude Code 目前不會顯示這則訊息 (見 Step 3 的限制). 主 agent 是 orchestrator: 一個 subagent 實作一個 phase, 另一個 subagent 驗證它, 只有 orchestrator 寫文件. 這個迴圈取代 Step 4.</p>
+  <p>輸入有 <code>--orch</code>, 或使用者在對話裡用自己的話要求這個模式時開啟: 說出名稱 (例: "orch mode", "用 orchestrator"), 或說出它做的事 ("交給 subagent 做"). 這些字只出現在文件, findings 或工作的主題時不開啟; 無法判斷使用者是否要求時, 視為沒有要求. <code>progress</code> 印出 <code>Orchestrate: on</code> 時也開啟: 使用者用 <code>/mreq-setting orch --on</code> 把它設為這個專案的預設. <code>mreq-apply</code> 只依這一行判斷, 不自己讀設定檔. 輸入有 <code>--no-orch</code>, 或使用者在對話裡要求不使用這個模式時, 這一次執行關閉: 它優先於設定, 也優先於 <code>--orch</code>. 開啟或關閉都只在這一次執行有效. 開啟時, Step 3 的進度訊息會說明; 設定是 on 但這一次關閉時, 也會說明; Claude Code 目前不會顯示這則訊息 (見 Step 3 的限制). 主 agent 是 orchestrator: 一個 subagent 實作一個 phase, 另一個 subagent 驗證它, 只有 orchestrator 寫文件. 這個迴圈取代 Step 4.</p>
   <figure class="diagram">
     <script type="text/x-mermaid">
 flowchart TD
-  S(["mreq-apply --orch"]):::user --> C0{"能 spawn 可以寫入檔案<br>並執行指令的 subagent?"}
+  S(["mreq-apply --orch<br>或 orch 設定是 on"]):::user --> C0{"能 spawn 可以寫入檔案<br>並執行指令的 subagent?"}
   C0 -- 否 --> N0(["用一行說明<br>模式關閉: 照原本的 Step 執行"]):::stop
   C0 -- 是 --> RD["完整讀 ORCHESTRATOR.md"]:::doc
   RD --> A{"還有 phase 有<br>未勾選的 task?"}
