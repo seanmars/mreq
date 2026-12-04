@@ -55,12 +55,12 @@ class Kind:
         return Path.cwd() / ".mreq" / self.name
 
     @property
-    def header_keys(self) -> tuple:
-        return ("lang", "title", self.subject, "meta")
-
-    @property
     def required_keys(self) -> tuple:
         return ("lang", "title", self.subject)
+
+    @property
+    def header_keys(self) -> tuple:
+        return (*self.required_keys, "meta")
 
     @property
     def subject_placeholder(self) -> str:
@@ -82,7 +82,6 @@ HEADER_LINE = re.compile(r"^\s*([a-z]+)\s*:\s*(.*)$", re.IGNORECASE)
 WHOLE_PAGE = re.compile(r"<(?:!doctype|html|head|body|style)\b", re.IGNORECASE)
 # The body needs no <meta>, and a refresh one leaves the page: the Content-Security-Policy stops loads, not navigation.
 META_TAG = re.compile(r"<meta\b", re.IGNORECASE)
-MERMAID_TYPE = "text/x-mermaid"
 # Any <script> but a Mermaid source: the Content-Security-Policy runs only the skeleton's scripts.
 SCRIPT_TAG = re.compile(r"<script\b(?![^>]*text/x-mermaid)", re.IGNORECASE)
 # A start tag, quoted values included, so a ">" inside a value does not end it.
@@ -164,7 +163,7 @@ def mermaid_source(raw: str) -> str:
 
 def parse_content(kind: Kind, text: str) -> tuple[dict, str, list]:
     """Split a content file into header values and body, at the first line that is exactly "---"."""
-    lines = re.split(r"\r?\n", text)
+    lines = text.split("\n")
     end = next((i for i, line in enumerate(lines) if line.strip() == "---"), -1)
     if end == -1:
         return {}, "", [
@@ -298,12 +297,11 @@ def assemble(kind: Kind, skeleton: str, pele: str, header: dict, body: str) -> s
         "{{TITLE}}": escape_html(header.get("title", "")),
         kind.subject_placeholder: escape_html(header.get(kind.subject, "")),
         "{{META}}": escape_html(header.get("meta", "")),
-        "{{CSP}}": "{{CSP}}",
         "{{PELE}}": pele,
         "<!-- CONTENT -->": body,
     }
     # One pass over the skeleton: a value that holds a placeholder stays as written.
-    placeholder = re.compile("|".join(re.escape(p) for p in kind.placeholders))
+    placeholder = re.compile("|".join(re.escape(p) for p in values))
     html = placeholder.sub(lambda match: values[match.group(0)], skeleton)
     # The HTML parser turns CRLF into LF before the browser hashes a script, so hash and write LF only.
     html = html.replace("\r\n", "\n")
@@ -311,9 +309,7 @@ def assemble(kind: Kind, skeleton: str, pele: str, header: dict, body: str) -> s
     return html.replace("{{CSP}}", script_hashes(html), 1)
 
 
-def fail(page: Path, problems: list) -> int:
-    # A page left from an earlier build would pass for this one.
-    page.unlink(missing_ok=True)
+def fail(problems: list) -> int:
     for p in problems:
         print(f"FAIL {p}")
     print("Fix the content file and build again.")
@@ -329,42 +325,43 @@ def build(kind: Kind, content_file: str) -> int:
     if not is_inside(source, kind.output_dir):
         print(f"FAIL the content file is not under {show(kind.output_dir)}; write it there")
         return 1
-    page = source.with_name(source.name[: -len(CONTENT_SUFFIX)] + ".html")
+    page = source.with_name(source.name.removesuffix(CONTENT_SUFFIX) + ".html")
+    # A page left from an earlier build would pass for this one, so it goes before any check can fail.
+    page.unlink(missing_ok=True)
     try:
         text = source.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError:
-        return fail(page, [f"{show(source)}: not UTF-8 text; save the content file as UTF-8"])
+        return fail([f"{show(source)}: not UTF-8 text; save the content file as UTF-8"])
     except OSError as err:
-        return fail(page, [f"{show(source)}: {err.strerror or err}"])
+        return fail([f"{show(source)}: {err.strerror or err}"])
     header, body, problems = parse_content(kind, text)
     if problems:
-        return fail(page, problems)
+        return fail(problems)
     sources, problems = diagram_problems(body)
     if kind.needs_diagram and not sources:
         problems.append('no diagrams: add at least one <figure class="diagram">, as MERMAID.md shows')
     if problems:
-        return fail(page, problems)
+        return fail(problems)
     problems, warning = render_check(sources)
     if problems:
-        return fail(page, problems)
+        return fail(problems)
 
     # A file of the skill is gone: name the skill to reinstall, not a traceback.
     if not SKELETON.is_file():
-        return fail(page, [f"{show(SKELETON)} is missing; reinstall the mreq-{kind.name} skill"])
+        return fail([f"{show(SKELETON)} is missing; reinstall the mreq-{kind.name} skill"])
     with open(SKELETON, encoding="utf-8", newline="") as file:
         skeleton = file.read()
     missing = [p for p in kind.placeholders if p not in skeleton]
     if missing:
         # The other skill's script ran with this kind, or the skeleton was edited.
         return fail(
-            page,
             [
                 f"{show(SKELETON)} is not the mreq-{kind.name} skeleton (no {missing[0]});"
                 f" run the page.py in the mreq-{kind.name} skill, or reinstall that skill"
-            ],
+            ]
         )
     if not PELE.is_file():
-        return fail(page, [f"{show(PELE)} is missing; reinstall the mreq-{kind.name} skill"])
+        return fail([f"{show(PELE)} is missing; reinstall the mreq-{kind.name} skill"])
     pele = PELE.read_text(encoding="utf-8")
     page.write_text(assemble(kind, skeleton, pele, header, body), encoding="utf-8", newline="")
     if warning:

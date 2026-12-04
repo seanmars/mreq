@@ -16,6 +16,8 @@ from pathlib import Path
 SCHEMAS = ("feature", "issue", "refactor", "task")
 STATUSES = ("draft", "active", "done")
 FIELDS = ("title", "desc", "date", "schema", "status", "updated")
+# The format of "date" and "updated". "list" sorts by this text, so the text must sort as the time does.
+DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates"
 # The settings are in .mreq/ too. The file is no ".md", so no command takes it for a document.
 # They are one user's choice, so .mreq/.gitignore keeps the file out of version control.
@@ -71,10 +73,6 @@ def is_document(path: Path, directory: Path) -> bool:
     return real.suffix.lower() == ".md" and real.parent == directory.resolve()
 
 
-def now() -> str:
-    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
-
 def render_field(key: str, value) -> str:
     # JSON strings are valid YAML double-quoted scalars, so ":" or "#" in a title stays safe.
     return f"{key}: {json.dumps(value, ensure_ascii=False)}"
@@ -127,7 +125,8 @@ def set_fields(lines: list, values: dict) -> list:
 
 
 def read_text(path: Path) -> str:
-    return path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+    # Text mode already turns CRLF into LF.
+    return path.read_text(encoding="utf-8-sig")
 
 
 def write_text(path: Path, text: str) -> None:
@@ -168,7 +167,7 @@ def tasks_section(body: str) -> str:
             in_comment = "-->" not in stripped[4:]
             continue
         if re.match(r"#{1,2} ", line):
-            in_tasks = line.strip() == "## Tasks"
+            in_tasks = stripped == "## Tasks"
             continue
         if in_tasks:
             lines.append(line)
@@ -190,14 +189,13 @@ def next_task(body: str) -> str:
 
 
 def warnings(meta: dict, lines: list | None) -> list:
-    found = []
     if lines is None:
-        found.append("no front matter")
-    else:
-        if meta.get("status") not in STATUSES:
-            found.append(f"status {meta.get('status')!r} is not one of {', '.join(STATUSES)}")
-        if meta.get("schema") not in SCHEMAS:
-            found.append(f"schema {meta.get('schema')!r} is not one of {', '.join(SCHEMAS)}")
+        return ["no front matter"]
+    found = []
+    if meta.get("status") not in STATUSES:
+        found.append(f"status {meta.get('status')!r} is not one of {', '.join(STATUSES)}")
+    if meta.get("schema") not in SCHEMAS:
+        found.append(f"schema {meta.get('schema')!r} is not one of {', '.join(SCHEMAS)}")
     return found
 
 
@@ -262,7 +260,7 @@ def cmd_new(args: argparse.Namespace) -> dict:
     if not template.is_file():
         raise SystemExit(f"new: {show(template)} is missing; run the mreq.py in the mreq-define skill, or reinstall that skill")
     stamp = datetime.now()
-    created = stamp.strftime("%Y-%m-%d %H:%M:%S")
+    created = stamp.strftime(DATE_FORMAT)
     directory = mreq_directory()
     directory.mkdir(exist_ok=True)
     path = directory / f"{stamp.strftime('%Y%m%d-%H%M%S')}-{args.slug}.md"
@@ -316,7 +314,7 @@ def cmd_update(args: argparse.Namespace) -> dict:
     values = {key: "" for key in FIELDS if key not in meta}
     if args.status:
         values["status"] = args.status
-    values["updated"] = now()
+    values["updated"] = datetime.now().strftime(DATE_FORMAT)
     write_text(path, "---\n" + "\n".join(set_fields(lines, values)) + "\n---\n" + body)
     return {"path": show(path), **meta, **values, "tasks": task_progress(body)}
 
