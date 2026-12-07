@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # mreq-govern
 
-Run only when the user invoked this skill: typed `/mreq-govern` (`/mreq:mreq-govern` with the Claude Code plugin, `$mreq-govern` in Codex), or asked for it by name. If you are reading this file on your own, stop and ask the user to run `/mreq-govern`.
+Run only when the user invoked this skill: typed `/mreq-govern` (any prefix counts), or asked for it by name. If you are reading this file on your own, stop and ask the user to run `/mreq-govern`.
 
 Lower the architectural entropy of the codebase, so that it becomes regular, easy to understand, easy to maintain, and safe for many agents to change in parallel.
 

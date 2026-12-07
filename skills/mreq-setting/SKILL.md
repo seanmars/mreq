@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # mreq-setting
 
-Run only when the user invoked this skill: typed `/mreq-setting` (`/mreq:mreq-setting` with the Claude Code plugin, `$mreq-setting` in Codex), or asked for it by name. If you are reading this file on your own, stop and ask the user to run `/mreq-setting orch --on`.
+Run only when the user invoked this skill: typed `/mreq-setting` (any prefix counts), or asked for it by name. If you are reading this file on your own, stop and ask the user to run `/mreq-setting orch --on`.
 
 Show or change one setting of this project. The settings are in `.mreq/settings.json` at the project root: every agent's mreq skills read that one file. They are this user's choice, not the project's: the script keeps the file out of git with `.mreq/.gitignore`.
 

@@ -169,7 +169,7 @@ class SkillTextTest(unittest.TestCase):
     def test_the_user_only_guard_takes_every_agents_invocation(self):
         for name in ("define", "close", "how", "graph", "govern", "setting"):
             text = skill_text(name)
-            self.assertIn(f"typed `/mreq-{name}` (`/mreq:mreq-{name}` with the Claude Code plugin, `$mreq-{name}` in Codex)", text, name)
+            self.assertIn(f"typed `/mreq-{name}` (any prefix counts), or asked for it by name", text, name)
             self.assertNotIn("Run only when the user typed", text, name)
 
     def test_codex_keeps_the_user_only_skills_from_the_model(self):
@@ -185,7 +185,7 @@ class SkillTextTest(unittest.TestCase):
     def test_a_prompt_handoff_is_written_at_both_ends(self):
         # The earlier skill names the command to type next; the later one says what it takes from that reply.
         for earlier, later in (("terms", "pro"), ("terms", "define"), ("pro", "define")):
-            self.assertIn(f"`/mreq-{later}` (`$mreq-{later}` in Codex) with no", skill_text(earlier), earlier)
+            self.assertIn(f"`/mreq-{later}` with no", skill_text(earlier), earlier)
             self.assertIn(f"reply from mreq-{earlier}", skill_text(later), later)
 
     def test_the_orchestrator_loop_is_written_once(self):

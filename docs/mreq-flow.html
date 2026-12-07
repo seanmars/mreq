@@ -389,7 +389,6 @@ flowchart TD
     <tr><td>mreq-close</td><td>mreq-apply</td><td>未勾選的 task 選 <code>Continue</code>; 選了 <code>Fix now</code> 或 <code>Fix the code</code></td><td>自動接續. 參數是文件的絕對路徑, 加上每個 finding 或 failure 各一行. <code>Continue</code> 不帶 findings. 交接後不刪除文件</td></tr>
     <tr><td>mreq-close</td><td>mreq-apply</td><td>選了 <code>Stop</code> 或 <code>Keep it</code>, 而且有要修的項目</td><td>給出 <code>/mreq-apply &lt;path&gt;</code> 與要修的項目, 停止</td></tr>
   </table>
-  <p>表中的指令以 Claude Code 為例. 給使用者輸入的指令依 agent 的寫法: Claude Code, Grok 與 Antigravity 寫 <code>/mreq-close &lt;path&gt;</code> (plugin 也可以寫 <code>/mreq:mreq-close &lt;path&gt;</code>); Codex 寫 <code>$mreq-close &lt;path&gt;</code>.</p>
 
   <h3>自動接續的方式</h3>
   <figure class="diagram">
@@ -519,7 +518,7 @@ stateDiagram-v2
     <tr><td><code>mreq-terms</code></td><td><code>[&lt;prompt&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
   </table>
   <p>「誰能呼叫」由各 agent 自己的設定控制. Claude Code, Grok 與 Antigravity 讀 <code>SKILL.md</code> 的 <code>disable-model-invocation</code>. Codex 不讀它, 改讀 <code>agents/openai.yaml</code> 的 <code>allow_implicit_invocation: false</code>; 每個「只有使用者能呼叫」的 skill 都有這個檔案. 其他 agent 可能兩者都不讀.</p>
-  <p>所以 <code>mreq-define</code>, <code>mreq-close</code>, <code>mreq-setting</code>, <code>mreq-how</code> 與 <code>mreq-graph</code> 都在開頭寫明: agent 自己讀到這個檔案時, 停下來, 請使用者輸入指令. 使用者用任何一種方式呼叫都算: <code>/mreq-close</code>, plugin 的 <code>/mreq:mreq-close</code>, Codex 的 <code>$mreq-close</code>, 或直接點名. <code>mreq-pro</code> 與 <code>mreq-terms</code> 沒有這一段: 它們只在 description 寫明, 例: "Use only when the user invokes it: /mreq-pro, or $mreq-pro in Codex".</p>
+  <p>所以 <code>mreq-define</code>, <code>mreq-close</code>, <code>mreq-setting</code>, <code>mreq-how</code> 與 <code>mreq-graph</code> 都在開頭寫明: agent 自己讀到這個檔案時, 停下來, 請使用者輸入指令. 使用者輸入 <code>/mreq-close</code> (任何前綴都算), 或直接點名, 都算. <code>mreq-pro</code> 與 <code>mreq-terms</code> 沒有這一段: 它們只在 description 寫明, 例: "Use only when the user invokes it: /mreq-pro.".</p>
 
   <h3>任務文件的 skill 與 mreq.py</h3>
   <figure class="diagram">
@@ -1746,7 +1745,7 @@ flowchart TD
 <!-- ============================== 8 ============================== -->
 <section class="block" id="pro">
   <h2><span class="stamp" aria-hidden="true">深</span>mreq-pro</h2>
-  <p class="lede">改寫一個 prompt, 要求頂尖專家的做法: 更深, 不是更大. 更深是指更好的判斷, 更好的原始資料, 更強的方法與外部驗證. 不是更多交付物, 章節或步驟. 結果是對話裡的一則回覆. 只有使用者輸入 <code>/mreq-pro</code> (Codex 是 <code>$mreq-pro</code>) 才會執行.</p>
+  <p class="lede">改寫一個 prompt, 要求頂尖專家的做法: 更深, 不是更大. 更深是指更好的判斷, 更好的原始資料, 更強的方法與外部驗證. 不是更多交付物, 章節或步驟. 結果是對話裡的一則回覆. 只有使用者輸入 <code>/mreq-pro</code> 才會執行.</p>
   <figure class="diagram">
     <script type="text/x-mermaid">
 flowchart TD
@@ -1792,7 +1791,7 @@ flowchart TD
       <h3>code block 之後</h3>
       <ul>
         <li>每一行列出一個從原本的 prompt 刪除或縮小的部分, 與原因.</li>
-        <li>最後一行說明: <code>/mreq-define</code> (Codex 是 <code>$mreq-define</code>) 不給需求, 就會用新 prompt 開始工作.</li>
+        <li>最後一行說明: <code>/mreq-define</code> 不給需求, 就會用新 prompt 開始工作.</li>
       </ul>
     </div>
   </div>
@@ -1802,7 +1801,7 @@ flowchart TD
 <!-- ============================== 9 ============================== -->
 <section class="block" id="terms">
   <h2><span class="stamp" aria-hidden="true">詞</span>mreq-terms</h2>
-  <p class="lede">使用者有想法, 但缺少專家的術語與背後的知識時使用. 它教使用者適合的術語, 讓使用者能說出自己的意思. 它從使用者的情境開始, 不從領域的一般介紹開始. 情境是指 prompt, 對話裡已有的內容, 以及 prompt 提到的檔案與程式碼. 結果是對話裡的一則回覆. 只有使用者輸入 <code>/mreq-terms</code> (Codex 是 <code>$mreq-terms</code>) 才會執行.</p>
+  <p class="lede">使用者有想法, 但缺少專家的術語與背後的知識時使用. 它教使用者適合的術語, 讓使用者能說出自己的意思. 它從使用者的情境開始, 不從領域的一般介紹開始. 情境是指 prompt, 對話裡已有的內容, 以及 prompt 提到的檔案與程式碼. 結果是對話裡的一則回覆. 只有使用者輸入 <code>/mreq-terms</code> 才會執行.</p>
   <figure class="diagram">
     <script type="text/x-mermaid">
 flowchart TD

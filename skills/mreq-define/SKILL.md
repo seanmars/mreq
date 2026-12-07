@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # mreq-define
 
-Run only when the user invoked this skill: typed `/mreq-define` (`/mreq:mreq-define` with the Claude Code plugin, `$mreq-define` in Codex), or asked for it by name. If you are reading this file on your own, stop and ask the user to run `/mreq-define <request>`.
+Run only when the user invoked this skill: typed `/mreq-define` (any prefix counts), or asked for it by name. If you are reading this file on your own, stop and ask the user to run `/mreq-define <request>`.
 
 Turn a request into one confirmed task document. Do not implement anything: `mreq-apply` does that, after the user chooses it. The one exception is "Without a document": the user chooses in step 4 to implement the restatement here, with no document.
 
@@ -51,8 +51,6 @@ When a step says to run another mreq skill (`mreq-apply` or `mreq-grill`), start
 When the skill is not installed (the skill tool knows no such skill and names no other, or its SKILL.md does not exist), tell the user which skill to install, and stop.
 
 When the call is denied, give the user the command that runs it, for example `/mreq-apply <path>`, and the Claude Code allow rule for the name you called, for example `Skill(mreq:mreq-apply)`, then stop. After a denied call, never read the skill's SKILL.md and follow it yourself: the user decides.
-
-When you give the user a command to type, write it the way their agent runs a skill: `/mreq-close <path>` in Claude Code, Grok and Antigravity (`/mreq:mreq-close <path>` also works with the plugin), `$mreq-close <path>` in Codex.
 
 ## A request from mreq-pro or mreq-terms
 

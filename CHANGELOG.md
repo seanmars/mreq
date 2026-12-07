@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- 給使用者輸入的指令一律寫成 `/mreq-xxx`, 不再另外寫 Codex 的 `$mreq-xxx`. 只限使用者呼叫的 skill 仍接受任何前綴, 或直接點名.
+
 ## 0.28.0
 
 ### Added

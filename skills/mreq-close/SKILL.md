@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # mreq-close
 
-Run only when the user invoked this skill: typed `/mreq-close` (`/mreq:mreq-close` with the Claude Code plugin, `$mreq-close` in Codex), or asked for it by name. If you are reading this file on your own, stop and ask the user to run `/mreq-close <path>`.
+Run only when the user invoked this skill: typed `/mreq-close` (any prefix counts), or asked for it by name. If you are reading this file on your own, stop and ask the user to run `/mreq-close <path>`.
 
 Check the code against one `.mreq/` document, then delete the document. The code is the record of what was done.
 
@@ -49,8 +49,6 @@ When a step says to run another mreq skill (`mreq-apply` or `mreq-grill`), start
 When the skill is not installed (the skill tool knows no such skill and names no other, or its SKILL.md does not exist), tell the user which skill to install, and stop.
 
 When the call is denied, give the user the command that runs it, for example `/mreq-apply <path>`, and the Claude Code allow rule for the name you called, for example `Skill(mreq:mreq-apply)`, then stop. After a denied call, never read the skill's SKILL.md and follow it yourself: the user decides.
-
-When you give the user a command to type, write it the way their agent runs a skill: `/mreq-close <path>` in Claude Code, Grok and Antigravity (`/mreq:mreq-close <path>` also works with the plugin), `$mreq-close <path>` in Codex.
 
 ## Steps
 
