@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `receiving-code-review`: 收到 code review 的意見時使用. 先對照 codebase 驗證每一項意見, 再實作. 意見不清楚時先問, 不實作任何一項. 意見在技術上錯誤時, 用技術理由反駁. 不使用客套的同意或感謝. 模型可以自動載入它.
+
 ## 0.27.0
 
 ### Added

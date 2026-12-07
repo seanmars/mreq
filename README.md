@@ -14,6 +14,7 @@
 | `mreq-govern` | 長時間自主重構整個 codebase, 降低架構的 entropy. 先在 `docs/architecture/` 寫出架構地圖, 依賴, entropy 清單, baseline 與評分的 task 清單, 再一次做一個 task: 合併重複實作, 解除耦合, 用自動檢查鎖住邊界. 在獨立的 worktree 與 branch 工作, 每個 commit 都通過 build, lint 與全部測試, 不 push. 產品決策或破壞相容的修改不實作, 寫進 `PENDING_DECISIONS.md`. 開始時會問是否搭配 `/goal`: 選擇搭配時, 它給出可複製的 `/goal` 指令, 然後停止; 輸入指令後, 會一直執行到 `/goal` 的條件成立. 單一範圍的重構請用 `mreq-define` | 只有使用者 |
 | `mreq-pro` | 改寫 prompt, 要求頂尖專家的做法: 更深, 不是更大. 先回答關鍵難點, 原始資料, 方法與工具, 外部驗證, 再給出可複製的新 prompt. 沒有給 prompt 時, 改寫最近一次的需求; 對話裡有 `mreq-terms` 的結果時, 改寫它給的 prompt. 接著輸入 `/mreq-define` (不給需求), 就會用這個新 prompt 開始工作 | 只有使用者 |
 | `mreq-terms` | 使用者有想法, 但缺少專家的術語與知識時使用. 依照 prompt, 對話與檔案, 給出 5 到 12 個適合的術語 (意思, 專家知道的事, 已打開確認的連結), 看起來對但不適合的術語, 2 到 3 個相鄰領域, 使用者沒提到的事, 再用術語改寫 prompt. 沒有給 prompt 時, 使用最近一次的需求. 接著輸入 `/mreq-pro` (不給 prompt), 就會加深這個新 prompt; 輸入 `/mreq-define` (不給需求), 就會用它開始工作 | 只有使用者 |
+| `receiving-code-review` | 收到 code review 的意見時, 先對照 codebase 驗證每一項, 再逐項實作與測試. 意見不清楚時先問; 意見錯誤時, 用技術理由反駁. 不使用客套的同意或感謝 | 使用者, agent |
 
 「誰能呼叫」由各 agent 自己的設定控制. Claude Code, Grok 與 Antigravity 讀 SKILL.md 的 `disable-model-invocation`. Codex 讀各 skill 的 `agents/openai.yaml` (`allow_implicit_invocation: false`). 其他 agent 可能兩者都不讀, 模型可能自動觸發任何一個 skill. `mreq-close` 核對通過後會直接刪除文件.
 
@@ -92,7 +93,8 @@ skills/           # 只限使用者呼叫的 skill 另有 agents/openai.yaml (Co
 ├── mreq-graph/   # SKILL.md, WRITING.md, skeleton.html, 複本同 mreq-how
 ├── mreq-pro/
 ├── mreq-govern/
-└── mreq-terms/
+├── mreq-terms/
+└── receiving-code-review/
 shared/           # 複本的來源, 不是 skill: scripts/, vendor/, GRILL.md, MERMAID.md
 tools/
 ├── bump.py       # 更新 3 個檔案的版本號: python tools/bump.py [<X.Y.Z>], 不給版本號時升 minor
