@@ -153,7 +153,7 @@ class SkillTextTest(unittest.TestCase):
         # A bare file name leaves the agent to guess the start; it often takes the project root.
         for path in SKILLS_DIR.rglob("*.md"):
             self.assertNotIn("from this skill's directory", path.read_text(encoding="utf-8"), path.as_posix())
-        references = (("define", "GRILL.md"), ("grill", "GRILL.md"), ("how", "MERMAID.md"), ("graph", "MERMAID.md"), ("apply", "ORCHESTRATOR.md"))
+        references = (("define", "GRILL.md"), ("grill", "GRILL.md"), ("how", "MERMAID.md"), ("graph", "MERMAID.md"), ("apply", "ORCHESTRATOR.md"), ("apply", "DESIGN.md"))
         for name, reference in references:
             self.assertIn(f"`${{CLAUDE_SKILL_DIR}}/{reference}`", skill_text(name), name)
             self.assertTrue((SKILLS_DIR / f"mreq-{name}" / reference).is_file(), name)
@@ -207,6 +207,21 @@ class SkillTextTest(unittest.TestCase):
         for rule in IMPLEMENTER_RULES:
             self.assertIn(rule, skill_text("apply"), rule)
             self.assertIn(rule, implementer, rule)
+
+    def test_the_design_rules_of_mreq_apply_are_written_once(self):
+        # DESIGN.md holds them. The orchestrator writes no code, so it never reads the file and never pays for it.
+        design, apply, implementer = brief_text("DESIGN.md"), skill_text("apply"), brief_text("IMPLEMENTER.md")
+        for rule in ("**Don't overdesign.**", "**Don't reinvent the wheel.**"):
+            self.assertIn(rule, design, rule)
+            self.assertNotIn(rule, apply, rule)
+            self.assertNotIn(rule, implementer, rule)
+        self.assertIn("Follow the design rules in `${CLAUDE_SKILL_DIR}/DESIGN.md` and the schema rules below.", section(apply, "## Steps"))
+        # Nothing fills in ${CLAUDE_SKILL_DIR} in a brief, so the brief names the file by its own path.
+        self.assertIn("Before the first task, read `DESIGN.md`. It is next to this brief", section(implementer, "## Steps"))
+        self.assertNotIn("${", implementer)
+        # The second rule sends a new dependency to this case, in whichever file sent the reader.
+        self.assertIn("A task needs work outside the document's goal or scope", section(apply, "## When to stop and ask"))
+        self.assertIn("A task needs work outside the document's goal or scope", section(implementer, "## When to stop"))
 
     def test_the_verifier_and_mreq_close_audit_by_the_same_rules(self):
         # A phase the verifier passed must not fail in mreq-close because one of the two got a newer rule.

@@ -6,7 +6,7 @@
 |---|---|---|
 | `mreq-define` | 判斷意圖 (feature / issue / refactor / task),訪談,確認後產生文件. 推薦的答案與 task 遵守 2 條設計準則: 不過度設計, 不重造輪子. 小需求可以不寫文件, 直接實作,  Request for Proposal(RFP). 沒有給需求, 而且對話裡有 `mreq-pro` 或 `mreq-terms` 的結果時, 直接使用最新那一個結果給的 prompt 與答案 | 只有使用者 |
 | `mreq-grill` | 用四象限壓力測試文件,把結論寫回文件 | 使用者, agent |
-| `mreq-apply` | 逐項實作文件的 Tasks,更新 checkbox 和 Handoff. 加 `--orch` 改用 orchestrate 模式: 每個 phase 由一個 subagent 實作, 再由另一個 subagent 驗證. `/mreq-setting orch --on` 之後不需要加 | 使用者, agent |
+| `mreq-apply` | 逐項實作文件的 Tasks,更新 checkbox 和 Handoff. 實作遵守同樣的 2 條設計準則. 加 `--orch` 改用 orchestrate 模式: 每個 phase 由一個 subagent 實作, 再由另一個 subagent 驗證. `/mreq-setting orch --on` 之後不需要加 | 使用者, agent |
 | `mreq-close` | 核對程式碼與文件,通過後刪除文件 | 只有使用者 |
 | `mreq-setting` | 顯示或修改這個專案的 mreq 設定, 存在 `.mreq/settings.json` (個人設定, 不進版控). 目前只有 `orch`: `/mreq-setting orch --on` 讓 `mreq-apply` 預設使用 orchestrate 模式, `--off` 關閉, 不加 flag 只顯示 | 只有使用者 |
 | `mreq-how` | 先確認問題的解讀,再產生解說程式碼的離線 HTML,附 Mermaid 圖表與圖例,放在 session root 的 `.mreq/how/`. 加 `--plain` 改寫給企劃, PM 等非程式人員: 用功能名詞, 不放程式碼位置 | 只有使用者 |

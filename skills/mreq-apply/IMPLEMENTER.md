@@ -16,7 +16,7 @@ You implement one phase of an mreq task document. The prompt that sent you here 
 
 1. **Read the document in full**, `## Handoff` first. A `Resume:` line under a task says how far an earlier agent got: check what it says is done against the code, then continue from it. When the prompt gives findings from a verifier, they come first: fix each one.
 2. **Read the code the document cites.** Run `git status` and `git diff`, each on its own and typed exactly so: no `-C`, no `-c`, no `cd` in front. A change that `## Handoff` does not mention means an earlier agent stopped mid-task: continue from the code, not from the Handoff alone.
-3. **Work the tasks one at a time.** Implement the smallest change that does the task, and follow the schema rule below. Prove it works by running something: a test, the repro, or a command that would fail if you were wrong. Reading the code is not proof. When nothing you can run reaches the behavior, say so in the report.
+3. **Work the tasks one at a time.** Before the first task, read `DESIGN.md`. It is next to this brief: take the absolute path you read this brief from, and put `DESIGN.md` in place of the file name. Implement the smallest change that does the task, and follow the design rules of that file and the schema rule below. Prove it works by running something: a test, the repro, or a command that would fail if you were wrong. Reading the code is not proof. When nothing you can run reaches the behavior, say so in the report.
 4. **Run the related tests** after the last task: the document's test command, or the one the project's README or agent instruction files give.
 
 ## Schema rules

@@ -74,7 +74,7 @@ When the call is denied, give the user the command that runs it, for example `/m
    In orchestrate mode, follow "Orchestrate mode" in place of this step.
    Take the next unchecked task. A `### ` heading in `## Tasks` names a phase: it groups tasks and changes nothing in this step. When the task has a `Resume:` line, check what that line says is done against the code, then continue from it.
    1. Re-read `## Goal` and `## Decisions`: the context may have been compressed since you read them.
-   2. Implement the smallest change that does the task. Follow the schema rules below.
+   2. Implement the smallest change that does the task. Follow the design rules in `${CLAUDE_SKILL_DIR}/DESIGN.md` and the schema rules below. Read that file before your first task, and again when it is no longer in your context.
    3. Prove it works by running something: a test, the repro, or a command that would fail if you were wrong. Reading the code is not proof. When nothing you can run reaches the behavior, say so in the report.
    4. Check the task off (`- [ ]` → `- [x]`), rewrite `## Handoff`, run `update <path>`; only then take the next task. Two check-offs always have a Handoff rewrite and an `update` between them. One task per edit: a task whose only work is running the tests still gets its own check-off. The Handoff says in a few lines what is done, what you verified and how, and the next task. Never move or remove items in `## Open` when you rewrite `## Handoff`. Keep any `Not run:` line already in `## Handoff` word for word, in step 4, step 5 and **Stopping**: `mreq-close` reports it.
 

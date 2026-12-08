@@ -9,6 +9,10 @@
   - **Don't reinvent the wheel**: 建議新東西之前, 依序找已經存在的: 專案的程式碼, 專案已有的 dependency, 標準函式庫或平台. 新增 dependency 與修改既有的程式碼都是使用者的決定, 在訪談時問. 仍然建議重寫已經存在的東西時, 理由寫進 Decided.
   - 準則用在 4 個地方: 讀程式碼時找可以沿用的東西 (step 1), 訪談時推薦的答案 (step 3), `## Tasks` (step 5), 與不寫文件的實作. 每個 task 寫出它沿用的東西 (`path:line`, dependency 或函式), 因為 `mreq-apply` 只讀文件.
   - `EXPLORER.md` 的回報新增 `### Reuse`: explorer 列出已經完成部分工作的程式碼, dependency 與標準函式庫功能.
+- `mreq-apply`: 新增與 `mreq-define` 相同的 2 條設計準則, 寫在新的 `DESIGN.md`. 它們管實作時寫的程式碼.
+  - **Don't overdesign**: 只寫 task 需要的程式碼. task 與 Decisions 都沒有要求的選項, 設定, 層或 abstraction 不加.
+  - **Don't reinvent the wheel**: 寫新程式碼之前, 依序找已經存在的: task 寫出的東西, 專案的程式碼, 專案已有的 dependency, 標準函式庫或平台. 文件沒有寫出的 dependency 是超出範圍的工作: 加入之前先停止並詢問.
+  - 準則只寫一次. `SKILL.md` 的 step 4 與 `IMPLEMENTER.md` 都要求在第一個 task 之前讀 `DESIGN.md`. orchestrate 模式的 orchestrator 不寫程式碼, 所以它不讀這個檔案.
 
 ## 0.29.0
 
