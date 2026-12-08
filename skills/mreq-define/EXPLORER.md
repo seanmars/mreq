@@ -10,6 +10,9 @@ What the code already answers about the request, each with `path:line`. Write wh
 ### Touchpoints
 The files, functions and types the work would change, and who calls them, each with `path:line`.
 
+### Reuse
+What already does part of the work, each with `path:line` or its name: code in the project, a dependency the project already has, a feature of the standard library or the platform. Write "none found" when there is none.
+
 ### Tests
 The tests that cover this area, by path, and the command that runs them, as the project's README, agent instruction files or build config give it. Write "none found" when there are none.
 

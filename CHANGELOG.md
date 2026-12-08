@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- `mreq-define`: 新增 2 條設計準則, 寫在 `## Design rules`.
+  - **Don't overdesign**: 只為使用者確認的 Goal 設計. 建議能達成它的最簡單設計. 沒有人提出的用途, 不加選項, 設定, 層或 abstraction.
+  - **Don't reinvent the wheel**: 建議新東西之前, 依序找已經存在的: 專案的程式碼, 專案已有的 dependency, 標準函式庫或平台. 新增 dependency 與修改既有的程式碼都是使用者的決定, 在訪談時問. 仍然建議重寫已經存在的東西時, 理由寫進 Decided.
+  - 準則用在 4 個地方: 讀程式碼時找可以沿用的東西 (step 1), 訪談時推薦的答案 (step 3), `## Tasks` (step 5), 與不寫文件的實作. 每個 task 寫出它沿用的東西 (`path:line`, dependency 或函式), 因為 `mreq-apply` 只讀文件.
+  - `EXPLORER.md` 的回報新增 `### Reuse`: explorer 列出已經完成部分工作的程式碼, dependency 與標準函式庫功能.
+
 ## 0.29.0
 
 ### Changed

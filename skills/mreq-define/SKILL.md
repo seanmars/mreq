@@ -67,6 +67,13 @@ Do this when this conversation holds a reply from mreq-pro or mreq-terms, and th
 - **Step 4**: when the reply picked one problem out of several the prompt could name, and the user has not confirmed the pick, write it under **Assumptions**.
 - **Every message and the document**: never use a term the reply says does not fit the user's situation. Use the term it gives in its place.
 
+## Design rules
+
+Two rules hold for every answer you suggest, every decision and every task, with or without a document.
+
+- **Don't overdesign.** Design for the **Goal** the user confirms, and for nothing more. Suggest the simplest design that reaches it. Add no option, setting, layer or abstraction for a use nobody named: that use is out of scope until the user asks for it. When a design needs a long explanation, it is too complex: make it smaller.
+- **Don't reinvent the wheel.** Before you suggest anything new, look for what already does the job, in this order: the project's own code, a dependency the project already has, the standard library or the platform. Build on what you find, and name it: `path:line`, or the dependency or function. Use it as it is: when it fits only after a change to it, that change is a decision, so ask it in step 3. A new dependency is the user's decision too. When you still suggest writing something that already exists, give the reason under **Decided**.
+
 ## Steps
 
 1. **Read before you ask.**
@@ -78,7 +85,7 @@ Do this when this conversation holds a reply from mreq-pro or mreq-terms, and th
    - **Continue it (mreq-apply)**: run the `mreq-apply` skill on that document (see "Running another mreq skill"), and do nothing more in this skill.
    - **Start a new document**: go on with this step.
    Read the project's README and agent instruction files, from the git root. Then size the request:
-   - **Simple**: one module, one function, one file. Read the code it touches and its tests yourself.
+   - **Simple**: one module, one function, one file. Read the code it touches and its tests yourself, and look for what the work can build on (see "Design rules").
    - **Complex**: several modules, a cross-cutting change, or code you cannot place yet. Split it into 2-4 distinct angles (for example: the code the request touches and its callers; the tests and how to run them; for a bug, the history of the code the symptom runs through). When you can spawn subagents, spawn one read-only explorer per angle in a single message (for example Codex's `explorer` role, Grok's `explore` type, or Antigravity's `research` subagent). Each prompt holds only the request, that explorer's angle, and the instruction to read `${CLAUDE_SKILL_DIR}/EXPLORER.md`, written as an absolute path, and report in its shape. Never paste the file into the prompt. Otherwise, work the angles yourself, one at a time, with notes in the shape `EXPLORER.md` gives. Then reconcile: merge overlaps, and settle a contradiction by reading the code yourself, not by picking one account.
 
    When in doubt, take the simple path. Remember the size: step 4 uses it. Never ask the user what the codebase answers: the facts you found answer it, and the decisions the code cannot settle are step 3's questions.
@@ -97,6 +104,7 @@ Do this when this conversation holds a reply from mreq-pro or mreq-terms, and th
 3. **Interview until the goal is clear.**
    Skip every question the request or the code already answers. A clear request goes straight to step 4.
    - Ask each decision as an option question (see "Asking the user"): your suggested answer first, with its reason in the description, then the real alternatives. When the decision does not block the document, add **Decide later** as the last option.
+   - Pick your suggested answer by "Design rules": the simplest option that reaches the goal, built on what already exists. Offer a larger design only as an alternative, and say in its description what it adds that the request did not ask for.
    - Ask for a typed answer only for a fact that only the user has, such as an exact repro or an error message. Then say so in the question, and still offer your best guess as an option when you have one.
    - Ask unrelated questions together. Hold a question that depends on an open one.
    - Look up facts; ask for decisions (behavior, scope, trade-offs).
@@ -147,6 +155,7 @@ Do this when this conversation holds a reply from mreq-pro or mreq-terms, and th
    - Replace every `<!-- -->` hint with content, or delete it when a section does not apply.
    - Keep the `##` headings as they are: other mreq skills look for them.
    - Write `## Tasks` as small steps, each with how to check it. Keep the template's fixed steps for `issue` and `refactor`.
+   - Follow "Design rules" in `## Tasks`: write no task that **Goal** and **Decided** do not need, and name in each task what it builds on (`path:line`, or the dependency or function). `mreq-apply` reads only the document, so what a task does not name, it writes again.
    - When the tasks fall into stages that each leave the code working and can be checked alone (for example the data layer, then the API), group them into phases: put each stage's tasks under a `### <phase name>` heading in `## Tasks`, and keep the task numbers running from one phase to the next. `mreq-apply --orch` implements and verifies one phase at a time. Write no heading when there are 4 tasks or fewer, or no such stages; `refactor` and `issue` are the exception.
    - For `refactor` and `issue`, always keep the template's two headings, and name them in the document's language. Under the first one go only the tasks that are proved against the code before it changes: for `refactor` the pin task alone, for `issue` the tasks that reproduce the bug and confirm its root cause. Every task that changes the code goes under the second one or under more headings after it. A pin or a reproduction proves something only when it ran before the code changed, and `mreq-apply --orch` verifies a phase only after all of its tasks are done.
    - Write each step 4 field into its section:
@@ -178,7 +187,7 @@ Then go back to step 4 and restate again, with what the grill changed: the claim
 Do this only when step 4 sent you here. Implement the confirmed restatement in this conversation. The restatement is the record: run no `new`, write no file under `.mreq/`, and run no `mreq-apply`. There is nothing for `/mreq-close` to close afterwards.
 
 1. **List the tasks.** In one short message, write the work as small steps, each with how to check it.
-2. **Work the tasks one at a time.** Implement the smallest change that does the task, and follow the schema rules below. Prove it works by running something: a test, the repro, or a command that would fail if you were wrong. Reading the code is not proof. When nothing you can run reaches the behavior, say so in the report.
+2. **Work the tasks one at a time.** Implement the smallest change that does the task, and follow "Design rules" and the schema rules below. Prove it works by running something: a test, the repro, or a command that would fail if you were wrong. Reading the code is not proof. When nothing you can run reaches the behavior, say so in the report.
 3. **Finish.** Run the related tests. Then report against the restatement:
    - **Goal** and each **Decided** item: done, partly done, done differently, or missing, with `path:line`.
    - What you ran and its result. Tests that did not run have not passed: say so.

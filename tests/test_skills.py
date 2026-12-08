@@ -433,6 +433,25 @@ class SkillTextTest(unittest.TestCase):
         self.assertIn("the second verification of the same phase that fails with findings", loop)
         self.assertIn("Count only this run of the skill, and only a `fail` with findings.", loop)
 
+    def test_the_design_rules_of_mreq_define_reach_every_place_that_designs(self):
+        # mreq-apply reads only the document, so a rule counts only where a step picks an answer or writes a task.
+        text = skill_text("define")
+        rules = section(text, "## Design rules")
+        for rule in ("**Don't overdesign.**", "**Don't reinvent the wheel.**"):
+            self.assertIn(rule, rules, rule)
+            self.assertEqual(text.count(rule), 1, rule)
+        steps = section(text, "## Steps")
+        for pointer in (
+            'look for what the work can build on (see "Design rules")',
+            'Pick your suggested answer by "Design rules"',
+            'Follow "Design rules" in `## Tasks`',
+        ):
+            self.assertIn(pointer, steps, pointer)
+        self.assertIn('follow "Design rules" and the schema rules below', section(text, "## Without a document"))
+        # An explorer reads only its brief, so the brief itself asks for what the second rule needs.
+        explorer = (SKILLS_DIR / "mreq-define" / "EXPLORER.md").read_text(encoding="utf-8")
+        self.assertIn("### Reuse\n", explorer)
+
     def test_skill_files_end_lines_with_lf(self):
         for path in SKILLS_DIR.rglob("*"):
             if path.suffix in (".md", ".yaml"):
