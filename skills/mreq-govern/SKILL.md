@@ -31,19 +31,19 @@ Ask with options, so the user picks instead of types:
 
 ## When a tool call is denied
 
-Run every command on its own: no `cd`, `&&`, `||`, `;`, `|` or `$()`. When any command, Write, or Edit is denied, do not retry it another way: no other shell, no other path, no other form of the command. Show the user each denied command or path exactly as you ran it. In Claude Code, add one allow rule for each: use the rule this file gives for it; otherwise, for a command, write the tool you ran it in and the exact command, with no `*`, for example `Bash(python -m unittest discover -s tests)`. Never merge two denied commands into one rule, and never suggest a broader rule. Other agents write their rules in other forms: give only the command or path. Then stop.
+Run every command on its own: no `cd`, `&&`, `||`, `;`, `|` or `$()`. When any command, Write, or Edit is denied, do not retry it another way: no other shell, no other path, no other form of the command. Show the user each denied command or path exactly as you ran it. In Claude Code, also give the user one allow rule for each, in the message: use the rule this file gives for it; otherwise, for a command, write the tool you ran it in and the exact command, with no `*`, for example `Bash(python -m unittest discover -s tests)`. Never merge two denied commands into one rule, and never suggest a rule broader than these. Other agents write their rules in other forms: give only the command or path. Then stop.
 
 ## Hard constraints
 
 These apply in every step.
 
 1. Preserve all existing behavior, data compatibility, public APIs, persisted formats and external contracts.
-2. Work in an isolated git worktree on a dedicated branch. Never push. Never merge into the default branch.
+2. Work on a dedicated branch, in an isolated git worktree unless the user picked **This checkout** in step 1. Never push. Never merge into the default branch.
 3. Make one coherent improvement per commit. The message states what changed, why, and how you verified it.
-4. Every commit leaves the build, type check, lint and the full test suite green. Never use `--no-verify`.
+4. Every commit passes every verify command in `BASELINE.md` (build, type check, lint, the full test suite), with no failure that `BASELINE.md` does not list. Never use `--no-verify`.
 5. Never add a new abstraction, directory or interface without migrating all its intended callers and deleting the replaced code in the same batch. A half-finished migration is forbidden.
 6. Do not over-abstract. Do not move files when the move does not reduce complexity. Do not make code harder to read to cut lines. Do not merge concepts that look alike but mean different things.
-7. Do not change a test to make it pass, unless the test is provably wrong. Record each such change in an ADR.
+7. Do not change a test to make it pass, unless the test is provably wrong. Record each such change in an ADR. A test of code you migrate is a caller too: change its imports and setup to reach the canonical implementation, and never its assertions.
 8. Show the verification output (test, build and lint results) in the conversation: the command, its pass/fail counts and the lines of each failure. The `/goal` evaluator sees only what the transcript shows.
 
 ## The record
@@ -54,7 +54,7 @@ The files under `docs/architecture/` are the only progress record. The context c
 - `DEPENDENCIES.md`: the dependency graph, cycles and layer violations.
 - `STATE_OWNERSHIP.md`: where each piece of state lives, and who mutates it.
 - `ENTROPY_INVENTORY.md`: duplicate implementations, competing tech choices, deviations from convention and dead code, each with its file locations.
-- `BASELINE.md`: the metrics from step 2, and the commands that verify a batch (build, type check, lint, tests). Write `none` for a check the project does not have.
+- `BASELINE.md`: the metrics from step 2, the commands that verify a batch (build, type check, lint, tests), and each failure those commands show before any change. Write `none` for a check the project does not have: no step runs it.
 - `TASKS.md`: the scored task pool. Each task has an id, a title, its value, its risk, its score and a status: `todo`, `done`, `blocked` (name the pending decision), or `reverted` (give the reason).
 - `PROGRESS.md`: one entry per finished batch (task id, commit, verification), then the final summary.
 - `PENDING_DECISIONS.md`: the decisions only a human can make (see "Escalation").
@@ -63,14 +63,18 @@ The files under `docs/architecture/` are the only progress record. The context c
 ## Steps
 
 1. **Set up the workspace.**
-   Run `git status` and `git branch --show-current`, each on its own.
-   - When `docs/architecture/PROGRESS.md` exists on the current branch, and the branch is not the default branch, this run resumes earlier work. Read `PROGRESS.md`, `TASKS.md` and `PENDING_DECISIONS.md`, then go to step 3.
-   - Otherwise, ask one question. **New worktree** (Recommended): create the branch `refactor/architecture-governance` in a new worktree, with your agent's worktree tool (`EnterWorktree` in Claude Code), or with `git worktree add <path> -b <branch>`. Give the path in the description: a directory next to the repository, never inside it. **This checkout**: create the branch here. Offer it only when `git status` is clean. **Stop**.
+   Run `git status`, `git branch --show-current`, `git branch --list refactor/architecture-governance` and `git worktree list`, each on its own. Take the first case that applies:
+   - **The current branch is `refactor/architecture-governance`**: this run resumes earlier work. When `docs/architecture/TASKS.md` exists, read it, `PENDING_DECISIONS.md`, and `PROGRESS.md` when it exists, then go to step 3. Otherwise go to step 2: the earlier run stopped before it committed the record.
+   - **That branch exists, and this checkout is not on it**: the earlier work is there. Never create the branch again. Tell the user the worktree path `git worktree list` gives for it (or that no worktree holds it), ask them to start the agent there and run `/mreq-govern` again, and stop.
+   - **Otherwise**, ask one question:
+     - **New worktree** (Recommended): run `git worktree add <path> -b refactor/architecture-governance`, then move the session into that worktree. In Claude Code, call `EnterWorktree` with that `path`, never with `name`: with `name` it makes another branch, inside the repository, and by default from `origin`, not from the local HEAD. When your agent cannot move the session there, give the user the path, ask them to start the agent in it and run `/mreq-govern` again, and stop. Give the path in the description: a directory next to the repository, never inside it. Offer this option only when your agent can write outside the working directory: a sandbox can forbid it.
+     - **This checkout**: create the branch here. Offer it only when `git status` is clean.
+     - **Stop**.
    - Never touch the uncommitted changes of the user's checkout.
    - Then follow "Running under /goal".
 
 2. **Discover (Phase 0).** Do not change source code in this step.
-   Learn the business domain, the architecture, the tech stack, the test coverage and the production constraints. Read `git log` for the intent behind the code. Find the verify commands in the CI configuration, the package manifests, the build files and the agent instruction files. Run each one, and show its output (Hard constraint 8). When `docs/architecture/` already has some of the files in "The record", read and update them. Do not create them again.
+   Learn the business domain, the architecture, the tech stack, the test coverage and the production constraints. Read `git log` for the intent behind the code. Find the verify commands in the CI configuration, the package manifests, the build files and the agent instruction files. Run each one, and show its output (Hard constraint 8). When one fails before any change, do not fix it and do not stop: write each failure in `BASELINE.md` (the test's name, or the lint rule and its file). Hard constraint 4 counts only a failure that `BASELINE.md` does not list. When `docs/architecture/` already has some of the files in "The record", read and update them. Do not create them again.
    Write the files in "The record", except `PROGRESS.md`. `BASELINE.md` holds: the test pass rate, the coverage, the lint warnings, the cycle count, the duplicate count and the build time. Score each candidate task in `TASKS.md` (see "Task priority"). Commit these files as one commit.
 
 3. **Pick a task.**
@@ -103,11 +107,11 @@ The files under `docs/architecture/` are the only progress record. The context c
 This skill runs many batches. Without `/goal`, the run can end when your turn ends. With it, the agent goes on until the goal's condition holds. Do this only when your agent has a `/goal` command (Claude Code has one). Skip it when this conversation already set a `/goal` that names mreq-govern.
 
 Ask one question, together with the question of step 1 when you ask that one:
-- **Use /goal** (Recommended): finish step 1, then show the command below in a code block, and stop. Say that this skill is now in the conversation, so the goal can follow it. The next turn starts at step 2, or at step 3 when this run resumes earlier work. Never type or run the command yourself.
+- **Use /goal** (Recommended): finish step 1, then show the command below in a code block, and stop. Say that this skill is now in the conversation, so the goal can follow it. The next turn starts at step 2, or at the step that step 1 gives when this run resumes earlier work. Never type or run the command yourself.
 - **Go on without /goal**: continue now. Say that the files in "The record" let a later `/mreq-govern` resume the work.
 
 ```
-/goal Following the mreq-govern skill: every task in docs/architecture/TASKS.md is marked done or moved to docs/architecture/PENDING_DECISIONS.md, PROGRESS.md contains the final summary, and the last run of build, typecheck, lint and the full test suite exits 0 with its output shown in the conversation.
+/goal Following the mreq-govern skill: every task in docs/architecture/TASKS.md is marked done or moved to docs/architecture/PENDING_DECISIONS.md, PROGRESS.md contains the final summary, and the last run of every verify command in docs/architecture/BASELINE.md shows no failure that BASELINE.md does not list, with its output shown in the conversation.
 ```
 
 ## Escalation

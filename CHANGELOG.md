@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `mreq-govern`:
+  - 建立 worktree 的做法改成 `git worktree add <path> -b refactor/architecture-governance`, 再進入它. 在 Claude Code 用 `EnterWorktree` 的 `path` 參數進入: 用 `name` 參數時, 它會在 repository 裡面建立另一個 branch, 而且預設從 `origin` 建立. agent 不能切換到 worktree 時, 給出路徑, 請使用者從那裡啟動. agent 不能寫入工作目錄以外時, 不提供 **New worktree**.
+  - 驗證指令在 baseline 就失敗時, 把每個失敗記進 `BASELINE.md`, 不修正, 也不停止. Hard constraint 4 與 `/goal` 的條件改成: 不能有 `BASELINE.md` 沒有列出的失敗. 專案沒有的檢查 (`none`) 不執行.
+  - Hard constraint 2 不再與 **This checkout** 矛盾.
+  - 續跑改用 branch 判斷: 目前的 branch 是 `refactor/architecture-governance` 時就是續跑. 有 `TASKS.md` 時從選 task 開始, 沒有時從 Phase 0 開始. branch 已經存在, 但目前的 checkout 不在它上面時, 告訴使用者 worktree 的路徑, 然後停止. 以前用 `PROGRESS.md` 判斷, 但它在第一個 batch 完成後才存在.
+  - Hard constraint 7: 遷移 caller 時, 可以修改測試的 import 與 setup. assertion 不能修改.
+- `mreq-apply`:
+  - step 5 寫明要執行的測試: 文件的測試指令, 否則 README 或 agent instruction files 的. 都沒有測試指令時, 每個 task 自己的檢查就是證明: 設成 `done`, 並在 Handoff 寫明沒有找到測試指令. orchestrate 模式相同.
+  - 還沒開始的文件: 把當時已經修改的檔案記成 Handoff 的 `Baseline: <path>, ...`. 這些檔案的修改不再被當成中斷的工作, verifier 也不 audit 它們, 除非 task 引用. 每次改寫 Handoff 都保留這一行.
+  - 收到 findings 時, 先寫成 task 並把狀態設回 `active`, 再顯示 progress.
+  - 只有樣板的文件: 不再提供 **Grill it**. 只說明 `/mreq-define <request>` 可以開始新文件.
+- `mreq-how`, `mreq-graph`: guardrail 改成「不執行會寫入檔案或執行專案程式碼的指令」. 唯讀的搜尋與唯讀的 git 指令 (`log`, `blame`, `show`) 可以使用. `mreq-how` 的 `EXPLORER.md` 也寫明這一點.
+- `mreq-close`: 使用者給相對路徑時, `Closing:` 這一行由 agent 自己換算成絕對路徑. 刪除 "When a check needs a script, run it inline" 這一句.
+- `mreq-define`: `mreq-pro` 的敘述改成「不一定讀過程式碼」. `mreq-pro` 本身沒有禁止讀程式碼.
+- `receiving-code-review`: 加上上游 [obra/superpowers](https://github.com/obra/superpowers) 的 `LICENSE` (MIT). 刪除只適用於原作者的引用.
+- "When a tool call is denied": 「add one allow rule」改成「give the user one allow rule」, agent 不會自己把 rule 加進設定檔. script 的 allow rule 收窄成 `Bash(uv run *scripts/mreq.py*)` 與 `Bash(uv run *scripts/page.py*)` (`PowerShell(...)` 相同). 舊的 rule 仍然有效.
+- README: 刪除 `mreq-define` 說明裡殘留的文字, 目錄結構補上 `mreq-apply/DESIGN.md`.
+
 ## 0.30.0
 
 ### Changed

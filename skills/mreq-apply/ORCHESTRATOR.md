@@ -16,7 +16,7 @@ Write no item that `## Open` already holds. Do this whatever comes next (a quest
 
 ## What a Handoff rewrite keeps
 
-Every rewrite of `## Handoff` in this mode keeps each line that starts with `Verified:` or `Not run:`, word for word: after a `pass`, in "Work it here", at a stop, and in step 5. A later verifier reads the `Verified:` lines to know which changed files a verifier audited already. The one change to a kept line is in "Work it here": a file you change there comes out of its `Verified:` line. `mreq-close` puts each `Not run:` line in its report: it skips the task checks of a `done` document, so only these lines say a check never ran.
+Every rewrite of `## Handoff` in this mode keeps each line that starts with `Verified:`, `Not run:` or `Baseline:`, word for word: after a `pass`, in "Work it here", at a stop, and in step 5. A later verifier reads the `Verified:` lines to know which changed files a verifier audited already, and the `Baseline:` line to know which files were changed before this work started. The one change to a kept line is in "Work it here": a file you change there comes out of its `Verified:` line. `mreq-close` puts each `Not run:` line in its report: it skips the task checks of a `done` document, so only these lines say a check never ran.
 
 ## The loop
 
@@ -51,6 +51,7 @@ Then take the next phase in the loop.
 ## Step 5 in this mode
 
 Step 5 needs the related tests to pass. A verifier's run of the test command counts when it passed and no code changed after it: do not run the tests again then. Otherwise:
+- No verifier found a test command (each said so under **Commands**): no test run is owed. Each task's own check is the proof, as step 5 gives: write in `## Handoff` that no test command was found.
 - You worked a phase yourself after that run: run the related tests as step 5 gives.
 - The user accepted a phase by reading, and the check that did not run is the test command: the tests have not passed. Do not set `done`. Tell the user which command did not run and why.
 

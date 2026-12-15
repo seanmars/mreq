@@ -113,6 +113,22 @@ class SkillTextTest(unittest.TestCase):
         stop = section(text, "## Steps")
         self.assertIn("Move each task that is not `done` to `PENDING_DECISIONS.md`", stop)
         self.assertIn("the full test suite with the commands in `BASELINE.md`, after the last change. Show the output.", stop)
+        # A baseline with a failing test, or a project with no lint, must not make the goal impossible.
+        self.assertIn("shows no failure that BASELINE.md does not list", goal)
+        self.assertIn("with no failure that `BASELINE.md` does not list", section(text, "## Hard constraints"))
+        self.assertIn("write each failure in `BASELINE.md`", stop)
+
+    def test_mreq_govern_works_where_step_1_put_it(self):
+        text = skill_text("govern")
+        # Step 1 offers a branch in this checkout, so the constraint must not forbid it.
+        self.assertIn("in an isolated git worktree unless the user picked **This checkout** in step 1", section(text, "## Hard constraints"))
+        steps = section(text, "## Steps")
+        # EnterWorktree makes its own branch inside the repository; only its path parameter enters a worktree git made.
+        self.assertIn("run `git worktree add <path> -b refactor/architecture-governance`", steps)
+        self.assertIn("call `EnterWorktree` with that `path`, never with `name`", steps)
+        # PROGRESS.md comes only after the first batch, so the branch says that a run resumes.
+        self.assertIn("**The current branch is `refactor/architecture-governance`**: this run resumes earlier work.", steps)
+        self.assertIn("Never create the branch again.", steps)
 
     def test_the_run_rule_is_stated_once_in_each_skill(self):
         # The section on denied calls holds it; a second copy in "The script" only drifts.
@@ -403,6 +419,38 @@ class SkillTextTest(unittest.TestCase):
         self.assertIn("the check that did not run is the test command: the tests have not passed. Do not set `done`.", finish)
         self.assertIn("does not keep the document from `done`", finish)
 
+    def test_a_project_with_no_test_command_can_reach_done(self):
+        # A document for docs or settings often has no test: "tests that did not run have not passed" must not hold it open.
+        finish = "each task's own check is the proof"
+        self.assertIn(f"When none of them gives a test command, {finish}: set `done`", section(skill_text("apply"), "## Steps"))
+        self.assertIn("No verifier found a test command", section(orchestrator_loop(), "## Step 5 in this mode"))
+        self.assertIn("When none of them gives one, say so under **Commands**", brief_text("IMPLEMENTER.md"))
+        self.assertIn("When none of them gives one, say so under **Commands**", brief_text("VERIFIER.md"))
+        self.assertIn("**No test command found**", skill_text("close"))
+
+    def test_changes_made_before_the_work_are_not_the_work(self):
+        # The user's own uncommitted changes must not read as a session that stopped mid-task, or cost every verifier a full read.
+        apply = skill_text("apply")
+        self.assertIn("write them into `## Handoff` as one line: `Baseline: <path>, ...`", section(apply, "## Steps"))
+        self.assertIn("for the `Baseline:` line", orchestrate_mode())
+        for text in (apply, brief_text("IMPLEMENTER.md")):
+            self.assertIn("in a file no `Baseline:` line names, means", text)
+        self.assertIn("A file that only a `Baseline:` line of `## Handoff` names was changed before this work started", brief_text("VERIFIER.md"))
+
+    def test_the_page_skills_may_read_the_history(self):
+        # An explorer reports what is historically motivated: it needs git log, and the skill that sends it must allow the same.
+        rule = "Read-only git commands (`log`, `blame`, `show`) are fine."
+        for name in ("how", "define"):
+            self.assertIn(rule, (SKILLS_DIR / f"mreq-{name}" / "EXPLORER.md").read_text(encoding="utf-8"), name)
+        for name in ("how", "graph"):
+            self.assertIn("Run no command that writes a file or executes the project's code, other than `page.py`", skill_text(name), name)
+            self.assertIn("read-only git commands (`log`, `blame`, `show`) are fine", skill_text(name), name)
+
+    def test_a_copied_skill_keeps_its_licence(self):
+        # receiving-code-review comes from obra/superpowers (MIT): the copy must carry the notice.
+        licence = (SKILLS_DIR / "receiving-code-review" / "LICENSE").read_text(encoding="utf-8")
+        self.assertIn("Copyright (c) 2025 Jesse Vincent", licence)
+
     def test_a_verifier_does_not_audit_an_earlier_phase_again(self):
         # No phase is committed, so every verifier sees the changes of all the phases before it.
         loop = section(orchestrator_loop(), "## The loop")
@@ -414,14 +462,14 @@ class SkillTextTest(unittest.TestCase):
     def test_every_handoff_rewrite_keeps_the_lines_a_later_reader_needs(self):
         # A pass is not the only rewrite: a stop, a phase worked here and step 5 rewrite the Handoff too.
         keeps = section(orchestrator_loop(), "## What a Handoff rewrite keeps")
-        self.assertIn("keeps each line that starts with `Verified:` or `Not run:`", keeps)
+        self.assertIn("keeps each line that starts with `Verified:`, `Not run:` or `Baseline:`", keeps)
         self.assertIn('after a `pass`, in "Work it here", at a stop, and in step 5', keeps)
         loop = section(orchestrator_loop(), "## The loop")
         self.assertIn('Keep the lines of the earlier phases as "What a Handoff rewrite keeps" gives.', loop)
         # mreq-close skips the task checks of a done document, so only the Handoff can say a check never ran.
         self.assertIn("`Not run: <phase>: <check>: <reason>`", loop)
         # mreq-close hands findings back to mreq-apply without --orch, so normal mode must keep Not run: lines too.
-        self.assertIn("Keep any `Not run:` line already in `## Handoff` word for word, in step 4, step 5 and **Stopping**", skill_text("apply"))
+        self.assertIn("Keep any `Not run:` or `Baseline:` line already in `## Handoff` word for word, in step 4, step 5 and **Stopping**", skill_text("apply"))
         close = skill_text("close")
         self.assertIn("any follow-up, `Open:`, `Unconfirmed:` or `Not run:` line still in `## Handoff`", close)
         self.assertIn("- Each check a `Not run:` line of `## Handoff` names, with its reason", close)
