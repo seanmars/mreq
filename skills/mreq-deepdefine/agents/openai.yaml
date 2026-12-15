@@ -1,0 +1,6 @@
+interface:
+  display_name: "mreq-deepdefine"
+  short_description: "Run mreq-terms, mreq-pro and mreq-define in a row on one request."
+
+policy:
+  allow_implicit_invocation: false

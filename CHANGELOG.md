@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- `mreq-deepdefine`: 新的 skill. 對同一個需求依序執行 `mreq-terms`, `mreq-pro`, `mreq-define`, 所以只需要輸入 1 個指令: `/mreq-deepdefine <request>`.
+  - 它只規定順序, 以及每個階段交給下一個階段的內容. 規則仍然在這 3 個 skill 自己的 SKILL.md, 它讀檔案並照做. 所以這 3 個 skill 都要安裝.
+  - 階段之間不停頓, 也不問是否繼續. 第一個要回答的問題來自 `mreq-define`.
+  - `mreq-define` 階段同時使用兩個結果: `mreq-pro` 的結果, 與 `mreq-terms` 的結果 (不適合的術語, 選定的問題, 沒提到的事).
+  - 只有使用者能呼叫.
+- `mreq-define`: 開頭的檢查加上 `mreq-deepdefine`. 由它接續時, 不停止.
+
 ### Changed
 
 - `mreq-how`: 移除 `--plain`, 新增 `--detail`, 預設的讀者反轉.

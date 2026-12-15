@@ -27,7 +27,9 @@ RUN_RULE = "Write every path with `/`, never with `\\`, on Windows too"
 HANDOFF_SKILLS = ("define", "grill", "apply", "close")
 HANDOFF_SECTION = "## Running another mreq skill"
 # Only the user starts these. Each agent marks that its own way.
-USER_ONLY = ("define", "close", "how", "graph", "pro", "terms", "govern", "setting")
+USER_ONLY = ("define", "close", "how", "graph", "pro", "terms", "govern", "setting", "deepdefine")
+# The skills mreq-deepdefine runs in a row, in this order.
+CHAIN = ("terms", "pro", "define")
 # The briefs the two subagents of mreq-apply's orchestrate mode read.
 BRIEFS = ("IMPLEMENTER.md", "VERIFIER.md")
 # A subagent reads only its brief, so the implementer's brief repeats these rules of mreq-apply word for word.
@@ -183,7 +185,7 @@ class SkillTextTest(unittest.TestCase):
         self.assertFalse((SKILLS_DIR / "mreq-shared").exists())
 
     def test_the_user_only_guard_takes_every_agents_invocation(self):
-        for name in ("define", "close", "how", "graph", "govern", "setting"):
+        for name in ("define", "close", "how", "graph", "govern", "setting", "deepdefine"):
             text = skill_text(name)
             self.assertIn(f"typed `/mreq-{name}` (any prefix counts), or asked for it by name", text, name)
             self.assertNotIn("Run only when the user typed", text, name)
@@ -203,6 +205,28 @@ class SkillTextTest(unittest.TestCase):
         for earlier, later in (("terms", "pro"), ("terms", "define"), ("pro", "define")):
             self.assertIn(f"`/mreq-{later}` with no", skill_text(earlier), earlier)
             self.assertIn(f"reply from mreq-{earlier}", skill_text(later), later)
+
+    def test_mreq_deepdefine_runs_the_chain_from_the_files_of_its_skills(self):
+        # The three skills are user-only, so no skill tool starts them: mreq-deepdefine can only read their files.
+        text = skill_text("deepdefine")
+        files = [f"`${{CLAUDE_SKILL_DIR}}/../mreq-{name}/SKILL.md`" for name in CHAIN]
+        for name, file in zip(CHAIN, files):
+            self.assertIn(file, text, name)
+            self.assertTrue((SKILLS_DIR / f"mreq-{name}" / "SKILL.md").is_file(), name)
+        self.assertEqual(sorted(files, key=text.index), files)
+        stages = section(text, "## Stages")
+        self.assertEqual(re.findall(r"Follow `mreq-([a-z]+)`", stages), list(CHAIN))
+        self.assertIn("never start one of them with a skill tool", text)
+        self.assertIn("Never read a path that still holds `${`", text)
+        # Each stage takes the reply of the one before it, by the handoff the three skills already have.
+        self.assertIn("Follow `mreq-pro` with no prompt", stages)
+        self.assertIn("with no request", stages)
+        # mreq-define takes only the latest reply; in one run it has both, and the terms reply must not be lost.
+        self.assertIn('both lists of its section "A request from mreq-pro or mreq-terms" hold', stages)
+        self.assertTrue(section(skill_text("define"), "## A request from mreq-pro or mreq-terms"))
+        # mreq-define stops an agent that reads its file on its own, so it names the one skill that may send it there.
+        self.assertIn("`mreq-deepdefine` may also send you here: the user invoked that skill.", skill_text("define"))
+        self.assertIn("Never stop between two stages", section(text, "## Rules"))
 
     def test_the_orchestrator_loop_is_written_once(self):
         # A loop in SKILL.md costs its tokens in every run of the skill, also with the mode off.

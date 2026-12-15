@@ -14,6 +14,7 @@
 | `mreq-govern` | 長時間自主重構整個 codebase, 降低架構的 entropy. 先在 `docs/architecture/` 寫出架構地圖, 依賴, entropy 清單, baseline 與評分的 task 清單, 再一次做一個 task: 合併重複實作, 解除耦合, 用自動檢查鎖住邊界. 在專用的 branch 工作 (預設在獨立的 worktree), 每個 commit 都不能有 `BASELINE.md` 沒有列出的失敗 (build, type check, lint, 全部測試), 不 push. 產品決策或破壞相容的修改不實作, 寫進 `PENDING_DECISIONS.md`. 開始時會問是否搭配 `/goal`: 選擇搭配時, 它給出可複製的 `/goal` 指令, 然後停止; 輸入指令後, 會一直執行到 `/goal` 的條件成立. 單一範圍的重構請用 `mreq-define` | 只有使用者 |
 | `mreq-pro` | 改寫 prompt, 要求頂尖專家的做法: 更深, 不是更大. 先回答關鍵難點, 原始資料, 方法與工具, 外部驗證, 再給出可複製的新 prompt. 沒有給 prompt 時, 改寫最近一次的需求; 對話裡有 `mreq-terms` 的結果時, 改寫它給的 prompt. 接著輸入 `/mreq-define` (不給需求), 就會用這個新 prompt 開始工作 | 只有使用者 |
 | `mreq-terms` | 使用者有想法, 但缺少專家的術語與知識時使用. 依照 prompt, 對話與檔案, 給出 5 到 12 個適合的術語 (意思, 專家知道的事, 已打開確認的連結), 看起來對但不適合的術語, 2 到 3 個相鄰領域, 使用者沒提到的事, 再用術語改寫 prompt. 沒有給 prompt 時, 使用最近一次的需求. 接著輸入 `/mreq-pro` (不給 prompt), 就會加深這個新 prompt; 輸入 `/mreq-define` (不給需求), 就會用它開始工作 | 只有使用者 |
+| `mreq-deepdefine` | 對同一個需求依序執行 `mreq-terms`, `mreq-pro`, `mreq-define`, 只需要輸入 1 個指令. 階段之間不停頓: 先輸出術語, 再輸出加深的 prompt, 然後開始 `mreq-define` 的訪談. 這 3 個 skill 都要安裝 | 只有使用者 |
 | `receiving-code-review` | 收到 code review 的意見時, 先對照 codebase 驗證每一項, 再逐項實作與測試. 意見不清楚時先問; 意見錯誤時, 用技術理由反駁. 不使用客套的同意或感謝. 它是附帶的工具, 不屬於 mreq 流程: 它不讀寫 `.mreq/`. 內容來自 [obra/superpowers](https://github.com/obra/superpowers) (MIT), 授權聲明在 skill 目錄的 `LICENSE` | 使用者, agent |
 
 「誰能呼叫」由各 agent 自己的設定控制. Claude Code, Grok 與 Antigravity 讀 SKILL.md 的 `disable-model-invocation`. Codex 讀各 skill 的 `agents/openai.yaml` (`allow_implicit_invocation: false`). 其他 agent 可能兩者都不讀, 模型可能自動觸發任何一個 skill. `mreq-close` 核對通過後會直接刪除文件.
@@ -27,6 +28,8 @@
 也可以跳過 `/mreq-pro`: `/mreq-terms` → `/mreq-define` (不給需求). 這時術語原樣寫進重述, `mreq-terms` 列出的 "沒提到的事" 在訪談時問. prompt 可能是不只一個問題時, `mreq-terms` 選定的那一個寫進 Assumptions, 除非你已經確認. 它說不適合的術語不會出現在文件裡.
 
 對話裡兩個結果都有時, `mreq-define` 使用最新的那一個. 你給了其他需求時, `mreq-define` 使用你給的需求.
+
+一個指令完成上面 3 步: `/mreq-deepdefine <request>`. 它依序執行 `mreq-terms`, `mreq-pro`, `mreq-define`, 階段之間不停頓, 也不問是否繼續. 你回答的第一個問題來自 `mreq-define`. 這時 `mreq-define` 同時使用兩個結果: `mreq-pro` 的結果, 與 `mreq-terms` 的結果. 要在階段之間修改 prompt 時, 請分開輸入 3 個指令.
 
 skill 之間能自動接續的地方, 不需要輸入指令. `mreq-define` 與 `mreq-grill` 確認重述的那一題同時選下一步, 寫完文件後不再多問一次: `mreq-define` 可接 `mreq-grill` 或 `mreq-apply`, `mreq-grill` 與 `mreq-apply` 可互相接續, `mreq-close` 發現未完成的 task, 失敗的測試或要修正的 finding 時, 可帶著它們接 `mreq-apply`. `mreq-grill` 確認時也可以選「寫回後繼續 grill」: 已確認的結論先寫回文件, 然後直接開始下一輪. 同一個對話的下一輪只 grill 有變更的項目, 仍未決的項目與你指定的焦點. 第一輪也可以指定焦點, 例: `/mreq-grill <path> 錯誤處理`: 四象限仍然全部掃描, 但焦點的部分問得更深, 並先回報. 「只有使用者」能呼叫的 skill 不會被自動接續, 這時 skill 會給出完整的指令讓你執行.
 
@@ -94,6 +97,7 @@ skills/           # 只限使用者呼叫的 skill 另有 agents/openai.yaml (Co
 ├── mreq-pro/
 ├── mreq-govern/
 ├── mreq-terms/
+├── mreq-deepdefine/  # 讀 mreq-terms, mreq-pro, mreq-define 的 SKILL.md 並依序執行
 └── receiving-code-review/  # 來自 obra/superpowers, 附上游的 LICENSE (MIT)
 shared/           # 複本的來源, 不是 skill: scripts/, vendor/, GRILL.md, MERMAID.md
 tools/
