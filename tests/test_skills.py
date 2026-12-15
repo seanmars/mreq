@@ -539,6 +539,19 @@ class SkillTextTest(unittest.TestCase):
         explorer = (SKILLS_DIR / "mreq-define" / "EXPLORER.md").read_text(encoding="utf-8")
         self.assertIn("### Reuse\n", explorer)
 
+    def test_an_unquoted_front_matter_value_is_plain_yaml(self):
+        # A YAML parser reads ": " in an unquoted value as a nested mapping and " #" as a comment: the skills CLI then skips the skill.
+        for skill in sorted(SKILLS_DIR.iterdir()):
+            front = (skill / "SKILL.md").read_text(encoding="utf-8").split("---")[1]
+            for line in front.strip().splitlines():
+                key, _, value = line.partition(": ")
+                self.assertTrue(value, f"{skill.name}: {key}")
+                if value[0] not in "\"'":
+                    self.assertNotIn(": ", value, f"{skill.name}: {key}")
+                    self.assertNotIn(" #", value, f"{skill.name}: {key}")
+                    # These characters start another kind of YAML value.
+                    self.assertNotIn(value[0], "[{>|*&!%@`", f"{skill.name}: {key}")
+
     def test_skill_files_end_lines_with_lf(self):
         for path in SKILLS_DIR.rglob("*"):
             if path.suffix in (".md", ".yaml"):

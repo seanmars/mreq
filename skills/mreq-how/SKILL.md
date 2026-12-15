@@ -1,6 +1,6 @@
 ---
 name: mreq-how
-description: Explain how part of the codebase works as an offline HTML page with architecture, sequence, state, and flow diagrams in Mermaid, written to .mreq/how/ under the session root. Pele (https://pele.run/) renders the diagrams, inlined in the page so it works with no network. Covers "how does X work", walkthroughs before changing something, and placement questions ("where should this live", "which layer owns this"). By default the page is for readers who know the product by its features, and holds no paths and no code names. `--detail` adds the code: `path:line` references, code names and a file map, for an engineer about to change it. Confirms its reading of the question with the user before any analysis. Use for /mreq-how.
+description: Explain how part of the codebase works as an offline HTML page with architecture, sequence, state, and flow diagrams in Mermaid, written to .mreq/how/ under the session root. Pele (https://pele.run/) renders the diagrams, inlined in the page so it works with no network. Covers "how does X work", walkthroughs before changing something, and placement questions ("where should this live", "which layer owns this"). By default the page is for readers who know the product by its features, and holds no paths and no code names. `--detail` adds the code (`path:line` references, code names and a file map) for an engineer about to change it. Confirms its reading of the question with the user before any analysis. Use for /mreq-how.
 argument-hint: "[--detail] <question>"
 disable-model-invocation: true
 ---

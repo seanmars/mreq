@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `mreq-how`: `description` 沒有加引號, 而且內容有 `: `, 所以 YAML parser 把它讀成巢狀的 mapping. `npx skills add` 因此跳過這個 skill (`YAML parse error: Nested mappings are not allowed in compact mappings`). 0.31.0 有這個問題. 現在 `--detail` 的說明改用括號. `tests/test_skills.py` 新增檢查: 沒有加引號的 front matter 值不能有 `: ` 或 ` #`.
+
 ## 0.31.0
 
 ### Added
