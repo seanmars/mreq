@@ -512,7 +512,7 @@ stateDiagram-v2
     <tr><td><code>mreq-apply</code></td><td><code>[&lt;path&gt;] [--orch|--no-orch]</code>, 或 findings</td><td>可以</td><td>可以</td><td>沒有限制</td></tr>
     <tr><td><code>mreq-close</code></td><td><code>[&lt;path&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
     <tr><td><code>mreq-setting</code></td><td><code>orch [--on|--off]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
-    <tr><td><code>mreq-how</code></td><td><code>[--plain] &lt;question&gt;</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
+    <tr><td><code>mreq-how</code></td><td><code>[--detail] &lt;question&gt;</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
     <tr><td><code>mreq-graph</code></td><td><code>&lt;description&gt;</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
     <tr><td><code>mreq-pro</code></td><td><code>[&lt;prompt&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
     <tr><td><code>mreq-terms</code></td><td><code>[&lt;prompt&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
@@ -896,9 +896,9 @@ sequenceDiagram
   <table>
     <tr><th>項目</th><th>mreq-define</th><th>mreq-how</th></tr>
     <tr><td>角度的例子</td><td>需求碰到的程式碼與呼叫者; 測試與執行方式; bug 的症狀經過的程式碼的歷史</td><td>進入點與接線; 核心資料流; 保存與狀態; 錯誤路徑</td></tr>
-    <tr><td>prompt 另外放</td><td>無</td><td><code>--plain</code> 時加一行 <code>Reader: plain</code></td></tr>
+    <tr><td>prompt 另外放</td><td>無</td><td><code>--detail</code> 時加一行 <code>Reader: detail</code></td></tr>
     <tr><td>explorer 的限制</td><td>只讀與搜尋, 不改任何東西, 不執行專案程式碼. 可以用唯讀的 git 指令 (<code>log</code>, <code>blame</code>, <code>show</code>)</td><td>只讀與搜尋, 不改任何東西, 不執行專案程式碼</td></tr>
-    <tr><td>報告章節</td><td>Facts, Touchpoints, Tests, Constraints, Decisions the code cannot settle, Files read, Open questions</td><td>Components, Flow, State, Boundaries, Non-obvious things, Reader names (只在 <code>Reader: plain</code>), Files read, Open questions</td></tr>
+    <tr><td>報告章節</td><td>Facts, Touchpoints, Tests, Constraints, Decisions the code cannot settle, Files read, Open questions</td><td>Components, Flow, State, Boundaries, Non-obvious things, Reader names (有 <code>Reader: detail</code> 時不回報), Files read, Open questions</td></tr>
   </table>
   <p>整合時合併重複的內容. 兩份報告矛盾時, 主 agent 自己讀程式碼判斷, 不從兩種說法挑一個.</p>
 </section>
@@ -1463,7 +1463,7 @@ flowchart TD
   <figure class="diagram">
     <script type="text/x-mermaid">
 flowchart TD
-  S(["/mreq-how [--plain] 問題"]):::user --> A0{"使用者明確要求<br>跳過確認?"}
+  S(["/mreq-how [--detail] 問題"]):::user --> A0{"使用者明確要求<br>跳過確認?"}
   A0 -- 是 --> A0a["選最可能的解讀<br>寫在報告與 Overview<br>的第一句"]
   A0 -- 否 --> C1["Step 1 重述:<br>Question, Scope,<br>Out of scope, Reader<br>只讀檔名與目錄名"]
   C1 --> C2{"問一次"}:::user
@@ -1499,7 +1499,7 @@ flowchart TD
     <tr><td>Reader</td><td>頁面寫給誰, 依 style 決定. 沒有給 style 時省略</td></tr>
   </table>
   <ul>
-    <li>重述用 agent 自己的話. <code>--plain</code> 時, 重述也用讀者的用語: 用功能說明範圍, 不用檔案.</li>
+    <li>重述用 agent 自己的話. 沒有 <code>--detail</code> 時, 重述也用讀者的用語: 用功能說明範圍, 不用檔案.</li>
     <li>問題有多種解讀時, 每種解讀一個選項, 最可能的排第一, 範圍寫在說明. 選了一種解讀就是確認.</li>
     <li>其他情況: <code>Correct, go on</code> 排第一, 再來是 <code>Correct, also cover &lt;X&gt;</code>; X 是使用者最可能也想要的, 原本不涵蓋的項目. 沒有不涵蓋的項目時, 第二個選項是 <code>Stop</code>.</li>
     <li>自由回答的修正就是修正: 表示讀錯了, 所以再重述一次. 只有確認解讀的選擇才往下走.</li>
@@ -1511,11 +1511,11 @@ flowchart TD
   <p>style 是輸入的第一個字, 不是問題的一部分.</p>
   <table>
     <tr><th>style</th><th>讀者</th><th>頁面</th></tr>
-    <tr><td>沒有 (預設)</td><td>要修改這段程式碼的工程師</td><td>引用 <code>path:line</code>, 用程式碼裡的名稱</td></tr>
-    <tr><td><code>--plain</code></td><td>用功能認識產品的人 (企劃, PM), 不讀程式碼</td><td>用讀者的用語說明功能做什麼. 不放路徑, <code>path:line</code> 與讀者自己不用的程式碼名稱</td></tr>
+    <tr><td>沒有 (預設)</td><td>用功能認識產品的人 (企劃, PM), 不讀程式碼</td><td>用讀者的用語說明功能做什麼. 不放路徑, <code>path:line</code> 與讀者自己不用的程式碼名稱</td></tr>
+    <tr><td><code>--detail</code></td><td>要修改這段程式碼的工程師</td><td>輸出更多資訊: 引用 <code>path:line</code>, 用程式碼裡的名稱, 並附檔案位置</td></tr>
   </table>
   <ul>
-    <li>第一個字以 <code>--</code> 開頭, 但不是上面的 style 時, 不猜. 在 Step 1 的同一次詢問裡問讀者: <code>Plain (--plain)</code> 或 <code>Engineer (no style)</code>, 並說明那個字不是 style.</li>
+    <li>第一個字以 <code>--</code> 開頭, 但不是上面的 style 時, 不猜. 在 Step 1 的同一次詢問裡問讀者: <code>Default (no style)</code> 或 <code>Detail (--detail)</code>, 並說明那個字不是 style.</li>
     <li>每一種讀者的事實都來自程式碼. style 只改變頁面怎麼說, 不改變 agent 讀什麼.</li>
   </ul>
 
@@ -1529,7 +1529,7 @@ flowchart TD
 
   <div class="grid2">
     <div>
-      <h3>頁面章節 (依序, 用得到的才放)</h3>
+      <h3><code>--detail</code> 的頁面章節 (依序, 用得到的才放)</h3>
       <ol>
         <li><strong>Overview</strong>: 這是什麼, 做什麼, 為什麼存在.</li>
         <li><strong>Key Concepts</strong>: 其他內容依賴的型別, 服務與抽象.</li>
@@ -1538,7 +1538,7 @@ flowchart TD
         <li><strong>Gotchas</strong>: 不明顯的行為, 歷史背景, 程式碼與文件的差異.</li>
         <li><strong>Open Questions</strong>: 無法追蹤的部分, 與圖省略的細節.</li>
       </ol>
-      <p><code>--plain</code> 的章節: Overview, Key Terms (功能名詞), How It Works (步驟依使用者或產品做的事, 不依程式碼的呼叫), Rules and Values (規則與數值), Things to Know (意料外的行為), Open Questions. 不放 Where Things Live. 圖只用 <code>flowchart</code>, <code>stateDiagram-v2</code>, <code>sequenceDiagram</code>.</p>
+      <p>預設 (沒有 <code>--detail</code>) 的章節: Overview, Key Terms (功能名詞), How It Works (步驟依使用者或產品做的事, 不依程式碼的呼叫), Rules and Values (規則與數值), Things to Know (意料外的行為), Open Questions. 不放 Where Things Live. 圖只用 <code>flowchart</code>, <code>stateDiagram-v2</code>, <code>sequenceDiagram</code>.</p>
     </div>
     <div>
       <h3>選擇圖的類型</h3>
@@ -1568,13 +1568,13 @@ flowchart TD
   <ul>
     <li>回覆只有兩項: 最多 4 句的答案 (Overview 的重點, 不用清單與標題), 與頁面的絕對路徑. 不詢問. 使用者要求時才開啟頁面.</li>
     <li>頁面就是解說, 所以不在對話裡重複它. 每一句只說一個重點. 不用分號塞進更多內容, 不列輸入, 情況或檔案.</li>
-    <li>使用者跳過確認時, 第一句是 agent 的解讀. <code>--plain</code> 時, 4 句也用讀者的用語: 不放程式碼的路徑與名稱.</li>
+    <li>使用者跳過確認時, 第一句是 agent 的解讀. 沒有 <code>--detail</code> 時, 4 句也用讀者的用語: 不放程式碼的路徑與名稱.</li>
     <li>build 的限制或其他原因讓部分需求沒做到時, 4 句之一要說明. build 印出 <code>WARN</code> 時, 4 句之一要說明圖沒有被檢查.</li>
     <li>不超過 4 句: 其他要提醒的事 (例: 無法檢查的版面) 寫在頁面的 Open Questions.</li>
     <li>問新問題的追問從 Step 1 重新開始. 修改頁面的追問重走 Step 6, 這時 4 句說明頁面改了什麼, 不列新增的內容.</li>
     <li>頁面 build 之前有 Write, Edit 或指令被拒絕時: 只回覆被拒絕的路徑或指令與 allow rule, 然後停止. 不在對話裡回答問題.</li>
   </ul>
-  <div class="callout"><strong>規則:</strong> 使用者確認解讀前, 不開始分析, 除非使用者明確要求跳過確認. 除了 <code>.mreq/how/</code>, 不在專案內寫任何東西. 除了 <code>page.py</code> 與使用者要求時開啟頁面的指令, 不執行其他指令. 不執行也不 import 專案程式碼, 只讀它; 行為不清楚時, 寫進 Open Questions. 解說實際執行的程式碼, 不是文件描述的內容; 兩者的差異要回報. 無法追蹤的部分寫進 Open Questions. <code>--plain</code> 的頁面與回覆不放路徑, <code>path:line</code> 與讀者自己不用的程式碼名稱, 但每個說法仍要對照程式碼確認.</div>
+  <div class="callout"><strong>規則:</strong> 使用者確認解讀前, 不開始分析, 除非使用者明確要求跳過確認. 除了 <code>.mreq/how/</code>, 不在專案內寫任何東西. 除了 <code>page.py</code> 與使用者要求時開啟頁面的指令, 不執行會寫入檔案或執行專案程式碼的指令; 唯讀的搜尋與唯讀的 git 指令可以使用. 不執行也不 import 專案程式碼, 只讀它; 行為不清楚時, 寫進 Open Questions. 解說實際執行的程式碼, 不是文件描述的內容; 兩者的差異要回報. 無法追蹤的部分寫進 Open Questions. 沒有 <code>--detail</code> 時, 頁面與回覆不放路徑, <code>path:line</code> 與讀者自己不用的程式碼名稱, 但每個說法仍要對照程式碼確認.</div>
 </section>
 
 <!-- ============================== 7 ============================== -->
@@ -1670,7 +1670,7 @@ flowchart TD
       <p>選能用最少元素回答需求的類型. 只有第一張圖無法呈現的內容, 才加第二張圖.</p>
     </div>
   </div>
-  <div class="callout"><strong>規則:</strong> 使用者確認解讀前, 不畫圖, 除非使用者明確要求跳過確認. 除了 <code>.mreq/graph/</code>, 不在專案內寫任何東西. 除了 <code>page.py</code> 與使用者要求時開啟頁面的指令, 不執行其他指令. 不執行也不 import 專案程式碼, 只讀它. 只畫描述或來源說的內容; 每個假設都寫在頁面上.</div>
+  <div class="callout"><strong>規則:</strong> 使用者確認解讀前, 不畫圖, 除非使用者明確要求跳過確認. 除了 <code>.mreq/graph/</code>, 不在專案內寫任何東西. 除了 <code>page.py</code> 與使用者要求時開啟頁面的指令, 不執行會寫入檔案或執行專案程式碼的指令; 唯讀的搜尋與唯讀的 git 指令可以使用. 不執行也不 import 專案程式碼, 只讀它. 只畫描述或來源說的內容; 每個假設都寫在頁面上.</div>
 </section>
 
 <section class="block" id="page-build">

@@ -9,7 +9,7 @@
 | `mreq-apply` | 逐項實作文件的 Tasks,更新 checkbox 和 Handoff. 實作遵守同樣的 2 條設計準則. 加 `--orch` 改用 orchestrate 模式: 每個 phase 由一個 subagent 實作, 再由另一個 subagent 驗證. `/mreq-setting orch --on` 之後不需要加 | 使用者, agent |
 | `mreq-close` | 核對程式碼與文件,通過後刪除文件 | 只有使用者 |
 | `mreq-setting` | 顯示或修改這個專案的 mreq 設定, 存在 `.mreq/settings.json` (個人設定, 不進版控). 目前只有 `orch`: `/mreq-setting orch --on` 讓 `mreq-apply` 預設使用 orchestrate 模式, `--off` 關閉, 不加 flag 只顯示 | 只有使用者 |
-| `mreq-how` | 先確認問題的解讀,再產生解說程式碼的離線 HTML,附 Mermaid 圖表與圖例,放在 session root 的 `.mreq/how/`. 加 `--plain` 改寫給企劃, PM 等非程式人員: 用功能名詞, 不放程式碼位置 | 只有使用者 |
+| `mreq-how` | 先確認問題的解讀,再產生解說程式碼的離線 HTML,附 Mermaid 圖表與圖例,放在 session root 的 `.mreq/how/`. 預設寫給用功能認識產品的讀者 (企劃, PM): 用功能名詞, 不放程式碼位置. 加 `--detail` 輸出更多資訊, 寫給要修改程式碼的工程師: 引用 `path:line`, 用程式碼裡的名稱, 並附檔案位置 | 只有使用者 |
 | `mreq-graph` | 先確認描述的解讀,再把描述畫成 Mermaid 圖表,產生附圖例的離線 HTML,放在 session root 的 `.mreq/graph/` | 只有使用者 |
 | `mreq-govern` | 長時間自主重構整個 codebase, 降低架構的 entropy. 先在 `docs/architecture/` 寫出架構地圖, 依賴, entropy 清單, baseline 與評分的 task 清單, 再一次做一個 task: 合併重複實作, 解除耦合, 用自動檢查鎖住邊界. 在專用的 branch 工作 (預設在獨立的 worktree), 每個 commit 都不能有 `BASELINE.md` 沒有列出的失敗 (build, type check, lint, 全部測試), 不 push. 產品決策或破壞相容的修改不實作, 寫進 `PENDING_DECISIONS.md`. 開始時會問是否搭配 `/goal`: 選擇搭配時, 它給出可複製的 `/goal` 指令, 然後停止; 輸入指令後, 會一直執行到 `/goal` 的條件成立. 單一範圍的重構請用 `mreq-define` | 只有使用者 |
 | `mreq-pro` | 改寫 prompt, 要求頂尖專家的做法: 更深, 不是更大. 先回答關鍵難點, 原始資料, 方法與工具, 外部驗證, 再給出可複製的新 prompt. 沒有給 prompt 時, 改寫最近一次的需求; 對話裡有 `mreq-terms` 的結果時, 改寫它給的 prompt. 接著輸入 `/mreq-define` (不給需求), 就會用這個新 prompt 開始工作 | 只有使用者 |

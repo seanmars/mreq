@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed
+
+- `mreq-how`: 移除 `--plain`, 新增 `--detail`, 預設的讀者反轉.
+  - 不加 style (預設): 寫給用功能認識產品的讀者. 頁面用功能名詞, 不放路徑, `path:line` 與程式碼名稱. 這是以前 `--plain` 的頁面.
+  - `--detail`: 輸出更多資訊, 寫給要修改程式碼的工程師. 頁面引用 `path:line`, 用程式碼裡的名稱, 並有 Where Things Live. 這是以前預設的頁面.
+  - `--plain` 不再是 style. 輸入它時, `mreq-how` 會問讀者是誰.
+  - explorer 預設回報 Reader names. prompt 有 `Reader: detail` 時不回報.
+
 ### Fixed
 
 - `mreq-govern`:

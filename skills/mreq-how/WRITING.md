@@ -24,7 +24,7 @@ meta: 2026-11-03 · my-project
 
 The examples in this file are in English. Write the page in the language SKILL.md's Language section picks: carry over what each example does, not its words. Identifiers, paths and established technical terms stay as they are.
 
-The rules below are for the default reader, an engineer. With `--plain`, "Plain style" at the end of this file overrides them where the two differ.
+The rules below give the full page, for an engineer: the page `--detail` asks for. Without `--detail`, the page leaves the code out: "Default style" at the end of this file overrides them where the two differ.
 
 ## The page
 
@@ -111,7 +111,7 @@ When you leave something out, keep each node reachable by arrows from a start no
 
 A `<code class="ref">` copies its text when clicked: use it for every path and `path:line`, and plain `<code>` for identifiers. Every claim about the code carries a `path` or `path:line`: the build cannot check that, so check it yourself before the build.
 
-## Plain style (`--plain`)
+## Default style (no `--detail`)
 
 The reader knows the product by its features, such as a planner or a PM, and does not read code. They want to know what the feature does, when, under which conditions, and with which values: not where the code is. These rules override the ones above.
 
