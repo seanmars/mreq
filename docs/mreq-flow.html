@@ -243,6 +243,9 @@ footer { color: var(--ink-faint); font-size: 16px; text-align: center; margin-to
     <li class="sub"><a href="#page-build"><span class="stamp sub" aria-hidden="true">頁</span>頁面與 build</a></li>
     <li><a href="#pro"><span class="stamp" aria-hidden="true">深</span>mreq-pro</a></li>
     <li><a href="#terms"><span class="stamp" aria-hidden="true">詞</span>mreq-terms</a></li>
+    <li><a href="#deepdefine"><span class="stamp" aria-hidden="true">串</span>mreq-deepdefine</a></li>
+    <li><a href="#govern"><span class="stamp" aria-hidden="true">治</span>mreq-govern</a></li>
+    <li class="sub"><a href="#govern-batch"><span class="stamp sub" aria-hidden="true">批</span>Batch 迴圈與紀錄</a></li>
     <li><a href="#common"><span class="stamp" aria-hidden="true">通</span>共通規則</a></li>
     <li class="sub"><a href="#common-script"><span class="stamp sub" aria-hidden="true">令</span>執行 script 與被拒絕</a></li>
     <li class="sub"><a href="#common-lang"><span class="stamp sub" aria-hidden="true">語</span>回覆語言</a></li>
@@ -254,7 +257,7 @@ footer { color: var(--ink-faint); font-size: 16px; text-align: center; margin-to
 <header class="hero">
   <div class="seal">流程圖</div>
   <h1>mreq skill 流程圖</h1>
-  <p>mreq 的 9 個 skill 各自做什麼, 以及它們怎麼交接. 每一項說明都對照 <code>skills/</code> 底下的 <code>SKILL.md</code>, 它引用的檔案, 與 script. 每張圖都可以用圖上的 + 與 − 按鈕縮放, 放大後可以拖曳.</p>
+  <p>mreq 的 11 個 skill 各自做什麼, 以及它們怎麼交接. 每一項說明都對照 <code>skills/</code> 底下的 <code>SKILL.md</code>, 它引用的檔案, 與 script. 每張圖都可以用圖上的 + 與 − 按鈕縮放, 放大後可以拖曳.</p>
 </header>
 
 <!-- ============================== 0 ============================== -->
@@ -289,6 +292,8 @@ footer { color: var(--ink-faint); font-size: 16px; text-align: center; margin-to
     <tr><td><code>mreq-graph</code></td><td>把描述畫成 Mermaid 圖</td><td>一頁離線 HTML</td><td>session root 的 <code>.mreq/graph/</code></td></tr>
     <tr><td><code>mreq-pro</code></td><td>改寫 prompt, 要求頂尖專家的做法</td><td>四題的答案與新 prompt</td><td>只在對話裡</td></tr>
     <tr><td><code>mreq-terms</code></td><td>教使用者這件工作的專家術語</td><td>術語, 知識與用術語改寫的 prompt</td><td>只在對話裡</td></tr>
+    <tr><td><code>mreq-deepdefine</code></td><td>對同一個需求依序執行 <code>mreq-terms</code>, <code>mreq-pro</code>, <code>mreq-define</code></td><td>前兩個階段的回覆, 然後是 <code>mreq-define</code> 的產出</td><td>前兩個階段只在對話裡. 之後與 <code>mreq-define</code> 相同</td></tr>
+    <tr><td><code>mreq-govern</code></td><td>長時間自主重構整個 codebase, 降低架構的 entropy. 不使用任務文件</td><td>架構紀錄, 以及專用 branch 上一個 batch 一個的 commit</td><td>程式碼與 <code>docs/architecture/</code>, 都在 <code>refactor/architecture-governance</code> branch. 不寫 <code>.mreq/</code></td></tr>
   </table>
   <figure class="diagram">
     <script type="text/x-mermaid">
@@ -306,6 +311,10 @@ flowchart TD
   NEWP -. "接著輸入<br>/mreq-define<br>(不給需求)" .-> DEF
   NEWD -. "接著輸入<br>/mreq-pro<br>(不給 prompt)" .-> PRO
   NEWD -. "或 /mreq-define<br>(不給需求)" .-> DEF
+  Q -- "一個指令:<br>先加深, 再開始工作" --> DEEP["/mreq-deepdefine<br>依序照做 mreq-terms<br>與 mreq-pro, 不停頓"]:::skill
+  DEEP -- "同一個回合<br>接著照做" --> DEF
+  Q -- "重構整個 codebase<br>的架構" --> GOV["/mreq-govern"]:::skill
+  GOV --> GREC[("docs/architecture/ 的紀錄<br>與專用 branch 的 commit")]:::doc
   DEF --> C{"確認重述時<br>選的下一步"}:::user
   C -- "直接實作, 不寫文件<br>(小需求時推薦)" --> DIRECT["在 mreq-define 內<br>實作"]
   DIRECT --> DREP(["對照重述回報<br>沒有文件可以 close"]):::stop
@@ -337,6 +346,8 @@ flowchart TD
     <tr><td>小需求</td><td><code>/mreq-define</code> → 選 "直接實作, 不寫文件" → 在同一個 session 實作 → 對照重述回報</td><td>不產生文件, 也不需要 <code>/mreq-close</code></td></tr>
     <tr><td>先加深需求</td><td>(<code>/mreq-terms</code>) → <code>/mreq-pro</code> → <code>/mreq-define</code> (不給需求)</td><td><code>mreq-define</code> 直接使用對話裡最新的那一則回覆</td></tr>
     <tr><td>只學術語</td><td><code>/mreq-terms</code> → <code>/mreq-define</code> (不給需求)</td><td>跳過 <code>/mreq-pro</code></td></tr>
+    <tr><td>一個指令加深需求</td><td><code>/mreq-deepdefine</code> (= <code>mreq-terms</code> → <code>mreq-pro</code> → <code>mreq-define</code>)</td><td>階段之間不停頓, 也不問是否繼續. 使用者回答的第一個問題來自 <code>mreq-define</code>. 要在階段之間修改 prompt 時, 分開輸入 3 個指令</td></tr>
+    <tr><td>整個 codebase 的重構</td><td><code>/mreq-govern</code> → (輸入它給的 <code>/goal</code> 指令) → 一個 batch 一個 commit → 最後的摘要</td><td>不經過 <code>mreq-define</code>, 也沒有任務文件. 單一範圍的重構用 <code>/mreq-define</code></td></tr>
   </table>
   <div class="callout"><strong>要保留文件內容, 先 commit, 再 close.</strong> <code>mreq-apply</code> 不會自己 commit: 使用者沒要求時, 它不執行會改變 working tree, index 或 history 的 git 指令. 完成時它只給出 <code>/mreq-close &lt;path&gt;</code>. <code>mreq-close</code> 刪除前不檢查 git 狀態, 也不詢問. 文件被刪除後, 只有 git history 保留它.</div>
   <div class="callout"><strong>小需求可以不寫文件.</strong> 需求是 Simple 而且沒有延後的決策時, <code>mreq-define</code> 在確認重述時提供並推薦 "直接實作, 不寫文件". 這個流程沒有獨立的稽核: 結束時由同一個 session 對照重述回報. 這時 grill 也不需要文件: <code>mreq-define</code> 自己對重述做四象限 grill, 然後再重述一次. <code>mreq-grill</code> 只處理文件.</div>
@@ -344,10 +355,14 @@ flowchart TD
 
 <section class="block" id="handoffs">
   <h2><span class="stamp sub" aria-hidden="true">接</span>skill 之間的交接</h2>
-  <p>能自動接續的地方, skill 自己啟動下一個 skill, 使用者不需要輸入指令. 啟動的方式依 agent 而定, 見下方的 "自動接續的方式". 目標是「只有使用者能呼叫」的 skill 時, 目前的 skill 只給出完整的指令, 然後停止.</p>
+  <p>能自動接續的地方, skill 自己啟動下一個 skill, 使用者不需要輸入指令. 啟動的方式依 agent 而定, 見下方的 "自動接續的方式". 目標是「只有使用者能呼叫」的 skill 時, 目前的 skill 只給出完整的指令, 然後停止. <code>mreq-deepdefine</code> 是例外: 使用者輸入它, 就是要求執行它串連的 3 個 skill, 所以它直接讀它們的 <code>SKILL.md</code> 並照做.</p>
   <figure class="diagram">
     <script type="text/x-mermaid">
 flowchart TD
+  DEEP["mreq-deepdefine"]:::skill
+  DEEP -- "階段 1:<br>讀 SKILL.md 照做" --> TERMS
+  DEEP -- "階段 2:<br>讀 SKILL.md 照做" --> PRO
+  DEEP -- "階段 3:<br>讀 SKILL.md 照做" --> DEF
   TERMS["mreq-terms"]:::skill
   PRO["mreq-pro"]:::skill
   DEF["mreq-define"]:::skill
@@ -374,6 +389,7 @@ flowchart TD
   </figure>
   <table class="cmd pair">
     <tr><th>從</th><th>到</th><th>何時</th><th>方式</th></tr>
+    <tr><td>mreq-deepdefine</td><td>mreq-terms, mreq-pro, mreq-define</td><td>每一次執行, 依這個順序</td><td>讀這 3 個 skill 的 <code>SKILL.md</code>, 依序照做. 每一種 agent 都用讀檔案的方式, 不使用 skill tool: 這 3 個 skill 只有使用者能用 skill tool 啟動. 階段之間不停頓</td></tr>
     <tr><td>mreq-terms</td><td>mreq-pro</td><td>每一次回覆, code block 之後的那一行</td><td>說明 <code>/mreq-pro</code> (不給 prompt) 會加深新 prompt. 由使用者執行. <code>mreq-pro</code> 從對話讀取 <code>mreq-terms</code> 的回覆</td></tr>
     <tr><td>mreq-terms</td><td>mreq-define</td><td>同一行</td><td>說明 <code>/mreq-define</code> (不給需求) 會用新 prompt 開始工作. 由使用者執行. <code>mreq-define</code> 從對話讀取 <code>mreq-terms</code> 的回覆</td></tr>
     <tr><td>mreq-pro</td><td>mreq-define</td><td>每一次回覆的最後一行</td><td>說明 <code>/mreq-define</code> (不給需求) 會用新 prompt 開始工作. 由使用者執行. <code>mreq-define</code> 從對話讀取 <code>mreq-pro</code> 的回覆</td></tr>
@@ -504,7 +520,7 @@ stateDiagram-v2
 
 <section class="block" id="parts">
   <h2><span class="stamp sub" aria-hidden="true">件</span>元件與呼叫權限</h2>
-  <p>每個 skill 都帶著自己需要的檔案, 不讀其他 skill 的目錄. 唯一的例外是交接: 沒有 skill tool 的 agent 會讀目標 skill 的 <code>SKILL.md</code>. 所以可以只安裝部分 skill. 多個 skill 使用的檔案, 每個 skill 各有一份複本.</p>
+  <p>每個 skill 都帶著自己需要的檔案, 不讀其他 skill 的目錄. 唯一的例外是交接: 沒有 skill tool 的 agent 會讀目標 skill 的 <code>SKILL.md</code>, 而 <code>mreq-deepdefine</code> 在每一種 agent 都讀它串連的 3 個 <code>SKILL.md</code>. 所以可以只安裝部分 skill. 多個 skill 使用的檔案, 每個 skill 各有一份複本.</p>
   <table>
     <tr><th>skill</th><th>輸入</th><th>使用者</th><th>agent</th><th>front matter</th></tr>
     <tr><td><code>mreq-define</code></td><td><code>[&lt;request&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
@@ -516,9 +532,11 @@ stateDiagram-v2
     <tr><td><code>mreq-graph</code></td><td><code>&lt;description&gt;</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
     <tr><td><code>mreq-pro</code></td><td><code>[&lt;prompt&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
     <tr><td><code>mreq-terms</code></td><td><code>[&lt;prompt&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
+    <tr><td><code>mreq-deepdefine</code></td><td><code>[&lt;request&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
+    <tr><td><code>mreq-govern</code></td><td><code>[&lt;path or area&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
   </table>
   <p>「誰能呼叫」由各 agent 自己的設定控制. Claude Code, Grok 與 Antigravity 讀 <code>SKILL.md</code> 的 <code>disable-model-invocation</code>. Codex 不讀它, 改讀 <code>agents/openai.yaml</code> 的 <code>allow_implicit_invocation: false</code>; 每個「只有使用者能呼叫」的 skill 都有這個檔案. 其他 agent 可能兩者都不讀.</p>
-  <p>所以 <code>mreq-define</code>, <code>mreq-close</code>, <code>mreq-setting</code>, <code>mreq-how</code> 與 <code>mreq-graph</code> 都在開頭寫明: agent 自己讀到這個檔案時, 停下來, 請使用者輸入指令. 使用者輸入 <code>/mreq-close</code> (任何前綴都算), 或直接點名, 都算. <code>mreq-pro</code> 與 <code>mreq-terms</code> 沒有這一段: 它們只在 description 寫明, 例: "Use only when the user invokes it: /mreq-pro.".</p>
+  <p>所以 <code>mreq-define</code>, <code>mreq-close</code>, <code>mreq-setting</code>, <code>mreq-how</code>, <code>mreq-graph</code>, <code>mreq-deepdefine</code> 與 <code>mreq-govern</code> 都在開頭寫明: agent 自己讀到這個檔案時, 停下來, 請使用者輸入指令. <code>mreq-define</code> 的這一段有一個例外: 由 <code>mreq-deepdefine</code> 接續時不停止, 因為使用者已經輸入了那個 skill. 使用者輸入 <code>/mreq-close</code> (任何前綴都算), 或直接點名, 都算. <code>mreq-pro</code> 與 <code>mreq-terms</code> 沒有這一段: 它們只在 description 寫明, 例: "Use only when the user invokes it: /mreq-pro.".</p>
 
   <h3>任務文件的 skill 與 mreq.py</h3>
   <figure class="diagram">
@@ -697,6 +715,7 @@ flowchart TD
     </script>
     <figcaption>兩個回覆都在對話裡時, 只使用最新的那一則</figcaption>
   </figure>
+  <p>由 <code>mreq-deepdefine</code> 接續時不同: 需求仍然是 <code>mreq-pro</code> 的新 prompt, 但下面兩張表的用法都生效, <code>mreq-terms</code> 的用法對照階段 1 的回覆.</p>
   <p>Step 4 的重述用 agent 自己的話, 但術語保留新 prompt 的寫法: "用自己的話" 不會取代術語.</p>
 
   <h3>mreq-pro 的回覆</h3>
@@ -1842,9 +1861,183 @@ flowchart TD
 </section>
 
 <!-- ============================== 10 ============================== -->
+<section class="block" id="deepdefine">
+  <h2><span class="stamp" aria-hidden="true">串</span>mreq-deepdefine</h2>
+  <p class="lede">對同一個需求依序執行 <code>mreq-terms</code>, <code>mreq-pro</code>, <code>mreq-define</code>, 所以使用者只輸入 1 個指令, 不是 3 個. 它的 <code>SKILL.md</code> 只規定順序, 以及每個階段交給下一個階段的內容. 規則仍然在這 3 個 skill 自己的 <code>SKILL.md</code>: 它讀檔案, 並完整照做. 只有使用者輸入 <code>/mreq-deepdefine</code> 才會執行.</p>
+  <figure class="diagram">
+    <script type="text/x-mermaid">
+flowchart TD
+  S(["/mreq-deepdefine [需求]"]):::user --> A{"有給需求?"}
+  A -- "否" --> A1["使用最近一次的需求"]
+  A -- "是" --> R
+  A1 --> R["讀 3 個 SKILL.md:<br>mreq-terms, mreq-pro, mreq-define<br>全部讀完才開始輸出"]:::doc
+  R --> M{"3 個檔案<br>都讀到了?"}
+  M -- "有檔案不存在" --> MISS(["告知要安裝<br>哪一個 skill, 停止"]):::stop
+  M -- "讀取被拒絕" --> DENY(["給出 3 個指令:<br>/mreq-terms 需求,<br>/mreq-pro, /mreq-define<br>停止"]):::stop
+  M -- "是" --> T["階段 1 Terms:<br>照做 mreq-terms<br>prompt = 這個 skill 的需求"]:::skill
+  T --> P["階段 2 Sharpen:<br>照做 mreq-pro, 不給 prompt<br>它加深階段 1 的新 prompt"]:::skill
+  P --> D["階段 3 Define:<br>照做 mreq-define, 不給需求<br>需求 = 階段 2 的新 prompt"]:::skill
+  T -. "不懂領域時:<br>詢問, 回答後<br>繼續這個階段" .-> ASK["詢問使用者"]:::user
+  P -. "不懂領域時" .-> ASK
+  D --> E(["之後全部依照 mreq-define:<br>訪談, 確認重述, 文件,<br>guardrail 與下一個 skill"]):::stop
+    </script>
+    <figcaption>mreq-deepdefine 的步驟. 階段 1 與階段 2 接連輸出, 階段 3 在同一個回合開始</figcaption>
+  </figure>
+
+  <h3>三個階段</h3>
+  <table>
+    <tr><th>階段</th><th>照做的 skill</th><th>輸入</th><th>與單獨執行的差別</th></tr>
+    <tr><td>1. Terms</td><td><code>mreq-terms</code></td><td>這個 skill 的需求. <code>mreq-terms</code> 檔案裡的 <code>Prompt:</code> 行只有 placeholder</td><td>省略最後一行 (說明接著輸入哪些指令的那一行)</td></tr>
+    <tr><td>2. Sharpen</td><td><code>mreq-pro</code></td><td>不給 prompt, 所以它加深階段 1 的新 prompt</td><td>省略最後一行 (說明 <code>/mreq-define</code> 的那一行)</td></tr>
+    <tr><td>3. Define</td><td><code>mreq-define</code>, 從它的第一步開始</td><td>不給需求, 所以需求是階段 2 的新 prompt</td><td>開頭的檢查不讓它停止. <code>mreq-pro</code> 的回覆與 <code>mreq-terms</code> 的回覆, 兩種用法都生效 (見 "需求的來源")</td></tr>
+  </table>
+
+  <h3>規則</h3>
+  <ul>
+    <li>階段之間不停頓, 也不問使用者是否繼續. 使用者回答的第一個問題來自 <code>mreq-define</code>.</li>
+    <li>唯一的例外: 某個階段自己的檔案要求詢問使用者, 不猜測 (不夠了解領域). 這時詢問, 等待, 回答後繼續那個階段.</li>
+    <li>每個階段的回覆都完整寫出. 下一個階段會讀它: 摘要會遺失術語, 四題的答案, 或留給使用者的問題.</li>
+    <li>階段 1 與階段 2 的回覆上方各放一個標題, 寫明階段的名稱.</li>
+    <li>階段 1 與階段 2 不寫檔案, 也不改程式碼.</li>
+    <li>3 個檔案都當作檔案讀取, 不用 skill tool 啟動: 這 3 個 skill 只有使用者能用 skill tool 啟動. 每個檔案裡的 skill 目錄變數指的是那個 skill 的目錄.</li>
+  </ul>
+  <div class="callout"><strong>3 個 skill 都要安裝.</strong> <code>mreq-deepdefine</code> 不帶它們的複本. 缺少一個時, 它說明要安裝哪一個, 不執行任何階段, 然後停止. 它的 <code>SKILL.md</code> 沒有 "Asking the user" 與 "When a tool call is denied", 也不執行 script: 階段 3 開始後, 這些規則由 <code>mreq-define</code> 的檔案提供.</div>
+</section>
+
+<!-- ============================== 11 ============================== -->
+<section class="block" id="govern">
+  <h2><span class="stamp" aria-hidden="true">治</span>mreq-govern</h2>
+  <p class="lede">長時間自主重構整個 codebase, 降低架構的 entropy: 讓它規律, 容易理解, 容易維護, 而且多個 agent 可以安全地平行修改. 它先寫出架構的紀錄, 再一次做一個 task, 每個 task 一個通過驗證的 commit. 它不做 big-bang 重寫. 它不使用 <code>.mreq/</code> 任務文件, 也不交接給其他 mreq skill. 單一範圍的重構用 <code>mreq-define</code>. 只有使用者輸入 <code>/mreq-govern</code> 才會執行.</p>
+  <p>輸入可以省略. 給路徑或一個治理範圍時, 工作只限於它. 不給時, 範圍是整個 repository.</p>
+  <figure class="diagram">
+    <script type="text/x-mermaid">
+flowchart TD
+  S(["/mreq-govern [路徑或範圍]"]):::user --> G["Step 1: git status,<br>branch --show-current,<br>branch --list, worktree list"]:::script
+  G --> W{"branch<br>refactor/architecture-governance"}
+  W -- "目前就在它上面<br>(續跑)" --> GOAL
+  W -- "已經存在,<br>但目前不在它上面" --> ELSE(["告知 worktree 的路徑<br>請使用者從那裡啟動<br>不再建立 branch, 停止"]):::stop
+  W -- "不存在" --> Q{"在哪裡工作?"}:::user
+  Q -- "New worktree<br>(推薦)" --> WT["git worktree add path<br>-b refactor/architecture-governance<br>然後進入它"]:::script
+  Q -- "This checkout<br>(git status 乾淨時才提供)" --> HERE["在這裡建立 branch"]:::script
+  Q -- "Stop" --> STOP0(["停止"]):::stop
+  WT -- "agent 不能<br>切換過去" --> ELSE2(["給出路徑<br>請使用者從那裡啟動, 停止"]):::stop
+  WT --> GOAL
+  HERE --> GOAL{"搭配 /goal?<br>(agent 有 /goal 時才問)"}:::user
+  GOAL -- "Use /goal<br>(推薦)" --> CMD(["給出可複製的 /goal 指令<br>停止. 下一個回合繼續"]):::stop
+  GOAL -- "Go on without /goal,<br>或已經設定 /goal" --> NEXT{"有 TASKS.md?"}
+  CMD -. "使用者輸入<br>/goal 指令" .-> NEXT
+  NEXT -- "沒有" --> P0["Step 2 Discover:<br>不改程式碼<br>寫紀錄, 一個 commit"]:::doc
+  NEXT -- "有 (續跑)" --> PICK
+  P0 --> PICK["Step 3: 選分數最高<br>而且現在安全的 todo task"]
+  PICK --> LOOP["Step 4: batch 迴圈<br>(見 'Batch 迴圈與紀錄')"]
+  LOOP -- "下一個 task<br>不問使用者" --> PICK
+  PICK -- "高價值的 task 都是<br>done 或 blocked, 或<br>剩下的都需要人決定" --> END["Step 5: 未完成的 task 移到<br>PENDING_DECISIONS.md<br>再驗證一次, 寫最後的摘要"]:::doc
+  END --> REP(["回報 branch, worktree 路徑,<br>commit 數量與待決定的事項"]):::stop
+    </script>
+    <figcaption>mreq-govern 的步驟. 續跑由 branch 判斷, 不由 PROGRESS.md 判斷: 它在第一個 batch 完成後才存在</figcaption>
+  </figure>
+  <ul>
+    <li><strong>New worktree</strong> 的路徑在 repository 旁邊, 不在裡面. agent 不能寫入工作目錄以外時, 不提供這個選項.</li>
+    <li>在 Claude Code 用 <code>EnterWorktree</code> 的 <code>path</code> 參數進入 worktree, 不用 <code>name</code>: 用 <code>name</code> 時, 它在 repository 裡面建立另一個 branch, 而且預設從 <code>origin</code> 建立.</li>
+    <li>不碰使用者 checkout 裡未 commit 的修改.</li>
+    <li><code>/goal</code> 的問題與 Step 1 的問題一起問. agent 不會自己輸入或執行 <code>/goal</code> 指令. 沒有 <code>/goal</code> 時, 一個回合結束, 工作就可能停止; 這時 <code>docs/architecture/</code> 的紀錄讓下一次 <code>/mreq-govern</code> 接續.</li>
+  </ul>
+
+  <h3>Hard constraints</h3>
+  <p>每一步都適用.</p>
+  <table>
+    <tr><th>#</th><th>限制</th></tr>
+    <tr><td>1</td><td>保留全部既有的行為, 資料相容性, public API, 儲存格式與外部 contract.</td></tr>
+    <tr><td>2</td><td>在專用的 branch 工作. 預設在獨立的 git worktree; 使用者在 Step 1 選 <strong>This checkout</strong> 時例外. 不 push, 不 merge 進預設 branch.</td></tr>
+    <tr><td>3</td><td>每個 commit 是一個完整的改善. 訊息說明改了什麼, 為什麼, 以及怎麼驗證.</td></tr>
+    <tr><td>4</td><td>每個 commit 都通過 <code>BASELINE.md</code> 的每個驗證指令 (build, type check, lint, 全部測試), 不能有 <code>BASELINE.md</code> 沒有列出的失敗. 不使用 <code>--no-verify</code>.</td></tr>
+    <tr><td>5</td><td>新增 abstraction, 目錄或 interface 時, 同一個 batch 要遷移全部 caller, 並刪除被取代的程式碼. 禁止只做一半的遷移.</td></tr>
+    <tr><td>6</td><td>不過度抽象. 搬移不降低複雜度時, 不搬檔案. 不為了減少行數讓程式碼更難讀. 不合併看起來像, 但意思不同的概念.</td></tr>
+    <tr><td>7</td><td>不為了讓測試通過而修改測試, 除非能證明測試是錯的; 這種修改記在 ADR. 被遷移的程式碼的測試也是 caller: 可以修改它的 import 與 setup, 不能修改 assertion.</td></tr>
+    <tr><td>8</td><td>在對話裡顯示驗證的輸出: 指令, pass/fail 數量, 與每個失敗的那幾行. <code>/goal</code> 的 evaluator 只看得到對話裡顯示的內容.</td></tr>
+  </table>
+  <div class="callout"><strong>不實作, 只記錄的事 (Escalation):</strong> 產品決策, 重大的架構變更, 破壞相容的遷移, 資料或 schema 的變更, 以及外部 contract 的變更. 每一項寫進 <code>PENDING_DECISIONS.md</code>, 附上背景, 選項與推薦. 它擋住的 task 設成 <code>blocked</code>. 然後繼續做不相關的 task, 不問使用者.</div>
+</section>
+
+<section class="block" id="govern-batch">
+  <h2><span class="stamp sub" aria-hidden="true">批</span>Batch 迴圈與紀錄</h2>
+  <p>Step 4 一次做一個 task. 九個步驟全部完成, 才開始下一個 task. batch 之間不問使用者是否繼續.</p>
+  <figure class="diagram">
+    <script type="text/x-mermaid">
+flowchart TD
+  T(["Step 3 選定的 task"]) --> B1["1. Scope: 用搜尋找出<br>每個真正的 caller 與依賴"]
+  B1 --> B2["2. Design: 至少 2 個方案<br>選整體複雜度最低的<br>每一層做 Deletion Test"]
+  B2 --> B3["3. Baseline: 測試沒有涵蓋時<br>先加 characterization test"]
+  B3 --> B4["4. Migrate: 全部 caller<br>改用 canonical implementation"]
+  B4 --> B5["5. Delete: 刪除被取代的實作"]
+  B5 --> B6["6. Review: 用懷疑的角度<br>重讀整個 diff"]
+  B6 --> B7["7. Verify: build, type check,<br>lint, 全部測試<br>顯示輸出"]:::script
+  B7 --> V{"有 BASELINE.md<br>沒有列出的失敗?"}
+  V -- "沒有" --> B8["8. Guard: 加一個自動檢查<br>防止退回原狀"]
+  B8 --> B9["9. Record: 更新 TASKS.md,<br>PROGRESS.md, 需要時加 ADR<br>與程式碼一起 commit"]:::doc
+  B9 --> N(["回到 Step 3"])
+  V -- "有" --> F{"修得好?<br>(最多 3 次)"}
+  F -- "是" --> B7
+  F -- "否" --> RV["revert 這個 batch:<br>git restore --staged --worktree<br>並刪除它建立的檔案"]:::script
+  RV --> RT["task 設成 reverted, 寫原因<br>commit TASKS.md"]:::doc
+  RT --> N
+    </script>
+    <figcaption>一個 batch 的九個步驟. revert 只丟棄這個 batch 在專用 branch 上未 commit 的修改</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Deletion Test</strong>: 刪除這一層時, 複雜度是消失, 還是散到 caller? 只保留吸收複雜度的層.</li>
+    <li><strong>Guard</strong> 先用專案已經有的工具 (lint rule, type, 測試), 例: 禁止 import 舊 module 的 import-boundary rule. 沒有適合的檢查時, 在 commit 訊息說明原因.</li>
+    <li><strong>Review</strong> 找的是行為變更, 漏掉的 caller 與 leaky abstraction. 也可以交給另一個 review agent.</li>
+    <li>task 的分數是 <strong>value ÷ risk</strong>. value = 這個 task 移除的複雜度 × 這個區域修改的頻率 (從 <code>git log</code> 讀). risk = 影響範圍 × 測試涵蓋的薄弱程度. Step 3 優先選能解開其他 task 的 task, 並跳過需要待決事項的 task.</li>
+  </ul>
+
+  <h3>紀錄</h3>
+  <p><code>docs/architecture/</code> 底下的檔案是唯一的進度紀錄. context 可能被壓縮, 下一次執行也可能在新的 session. 所以每次選 task 之前, 重讀 <code>PROGRESS.md</code> 與 <code>TASKS.md</code>.</p>
+  <table>
+    <tr><th>檔案</th><th>內容</th><th>何時寫</th></tr>
+    <tr><td><code>MAP.md</code></td><td>module, 它們的責任, owner 與 public interface</td><td>Step 2</td></tr>
+    <tr><td><code>DEPENDENCIES.md</code></td><td>依賴圖, cycle 與違反分層的地方</td><td>Step 2</td></tr>
+    <tr><td><code>STATE_OWNERSHIP.md</code></td><td>每一份 state 放在哪裡, 誰修改它</td><td>Step 2</td></tr>
+    <tr><td><code>ENTROPY_INVENTORY.md</code></td><td>重複的實作, 互相競爭的技術選擇, 偏離慣例的地方與 dead code, 各附檔案位置</td><td>Step 2</td></tr>
+    <tr><td><code>BASELINE.md</code></td><td>Step 2 的指標 (測試通過率, coverage, lint 警告, cycle 數量, 重複數量, build 時間), 驗證一個 batch 的指令, 以及修改之前這些指令就有的每個失敗. 專案沒有的檢查寫 <code>none</code>: 沒有步驟會執行它</td><td>Step 2</td></tr>
+    <tr><td><code>TASKS.md</code></td><td>評分的 task 清單. 每個 task 有 id, 標題, value, risk, 分數與狀態: <code>todo</code>, <code>done</code>, <code>blocked</code> (寫出待決事項), <code>reverted</code> (寫出原因)</td><td>Step 2, 之後每個 batch</td></tr>
+    <tr><td><code>PROGRESS.md</code></td><td>每個完成的 batch 一筆 (task id, commit, 驗證), 最後是摘要: 對照 <code>BASELINE.md</code> 的指標, 合併或刪除的東西, 加上的 guard, 與待決事項</td><td>每個 batch, Step 5</td></tr>
+    <tr><td><code>PENDING_DECISIONS.md</code></td><td>只有人能做的決定. Step 5 也把沒有 <code>done</code> 的 task 移到這裡</td><td>隨時, Step 5</td></tr>
+    <tr><td><code>adr/NNNN-&lt;slug&gt;.md</code></td><td>每個不簡單的決定一份 ADR: 背景, 決定, 後果</td><td>每個 batch, 需要時</td></tr>
+  </table>
+  <p>Step 2 在修改之前執行每個驗證指令. 指令在這時就失敗時, 不修正, 也不停止: 把每個失敗寫進 <code>BASELINE.md</code>. <code>docs/architecture/</code> 已經有部分檔案時, 讀取並更新它們, 不重新建立.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>目標的性質</h3>
+      <ul>
+        <li><strong>Single source of truth</strong>: 每個 business rule, 資料定義, 設定值, state 與 design token 只有一個權威的位置.</li>
+        <li><strong>Canonical implementation</strong>: 一個責任只有一個標準實作. compat 程式碼只在有真正的 caller 或明確的外部 contract 時保留.</li>
+        <li><strong>Deep modules</strong> (Ousterhout): 把複雜度藏在小而穩定的 interface 後面.</li>
+        <li><strong>High cohesion, low coupling</strong>: 沒有 cycle, 隱藏的耦合, 跳層, 或共用的可變 state.</li>
+        <li><strong>Locality of change</strong>: 修改一個 business 概念, 只動一個邏輯位置.</li>
+        <li><strong>Deletion over accumulation</strong>: 先移除複雜度, 再增加結構.</li>
+        <li><strong>Enforceable architecture</strong>: 建立的每條規則都寫成機器能檢查的形式.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>/goal 的條件</h3>
+      <ul>
+        <li><code>TASKS.md</code> 的每個 task 都是 done, 或已經移到 <code>PENDING_DECISIONS.md</code>.</li>
+        <li><code>PROGRESS.md</code> 有最後的摘要.</li>
+        <li><code>BASELINE.md</code> 的每個驗證指令, 最後一次執行沒有 <code>BASELINE.md</code> 沒有列出的失敗, 而且輸出顯示在對話裡.</li>
+      </ul>
+      <h3>治理範圍</h3>
+      <p>UI component 與 design system; domain logic 與 model; API 與資料 contract; state 管理與資料流; 資料存取與 cache; 設定與環境變數; 錯誤處理與 retry; logging 與 observability; auth 與權限; 命名, 目錄結構與 module 邊界; 共用的 utility 與基礎設施; 測試, build 與開發工具.</p>
+    </div>
+  </div>
+  <div class="callout"><strong>規則:</strong> <code>mreq-govern</code> 不執行 script, 所以沒有 "The script" 這一節. 它有自己的 "Asking the user" 與 "When a tool call is denied", 與其他 skill 一字不差. 回覆與 <code>docs/architecture/</code> 的檔案使用同一種語言 (見 "回覆語言" 的前兩層); commit 訊息沿用 <code>git log</code> 的風格.</div>
+</section>
+
+<!-- ============================== 12 ============================== -->
 <section class="block" id="common">
   <h2><span class="stamp" aria-hidden="true">通</span>共通規則</h2>
-  <p class="lede">除了 <code>mreq-pro</code> 與 <code>mreq-terms</code>, 每個 skill 都遵守下面的規則. "Asking the user" 與 "When a tool call is denied" 兩節在六個 <code>SKILL.md</code> 裡一字不差; <code>tests/test_skills.py</code> 檢查這一點.</p>
+  <p class="lede">除了 <code>mreq-pro</code>, <code>mreq-terms</code> 與 <code>mreq-deepdefine</code>, 每個 skill 都遵守下面的規則. "Asking the user" 在七個 <code>SKILL.md</code> 裡一字不差, "When a tool call is denied" 在八個 (多了不問使用者的 <code>mreq-setting</code>); <code>tests/test_skills.py</code> 檢查這一點.</p>
   <h3>問使用者</h3>
   <ul>
     <li>agent 有選項提問的 tool 時使用它: Claude Code 的 <code>AskUserQuestion</code>, Grok 的 <code>ask_user_question</code>, Antigravity 的 <code>ask_question</code>, Codex 的 <code>request_user_input</code>. 一次最多 4 個獨立問題 (或 tool 能接受的數量), 推薦選項放第一個, 標示 "(Recommended)".</li>
