@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `mreq-testguard`: 新的 skill. 寫測試或測試失敗時, 禁止為了綠燈而刪除, 跳過或弱化測試, 也禁止為了測試扭曲 production code.
+  - 誰對由規格決定. 要改既有的測試時, 先附上舊斷言, 新斷言與規格的出處, 再問使用者: **Fix the code**, **Change the test** 或 **Stop**.
+  - 列出禁止的做法與常見的藉口. 無法誠實變綠時, 回報紅燈.
+  - 開始修改前, 先記錄已經失敗的測試 (baseline). 這些測試不由這次的工作變綠: 不 skip, 不修改, 在報告中與這次造成的失敗分開列出.
+  - 新測試必須證明能抓到 bug: 修正前看到它失敗, 或故意破壞行為後看到它失敗. expected value 來自規格, 不由受測的程式碼算出.
+  - 主張測試綁定實作細節時, 要用兩個假想的修改證明: 破壞行為時測試失敗, 只改內部時測試通過.
+  - Production code 的禁止清單加上: 把值夾進測試期望的範圍, 丟掉造成失敗的狀態. guard 只在規格允許該狀態時才算修正.
+  - 新的 `testguard.py check [--base <rev>]` 讀 git diff 與 untracked 檔案, 列出可能換取綠燈的修改: `test-removed`, `assertion-removed`, `assertion-changed`, `skip-added`, `retry-added`, `error-swallowed`, `snapshot-changed`, `test-env-check`, `gate-loosened` (CI, 測試 script 或 coverage 設定讓失敗的測試不擋 build, 例: `continue-on-error: true`, `|| true`, 降低 `fail_under`, 移除執行測試的 step). 完成前要執行, 每個 finding 都要還原或寫出理由. 它只比對 pattern, 沒有 finding 不代表沒有作弊.
+  - script 無法執行時 (沒有 `uv` 或 Python, `check` 指令被拒絕, 或 exit code 2), 改成自己審查 `git diff`, 不停止工作. 報告中寫明 script 沒有執行, 原因, 以及改用人工檢查. 人工檢查的指令也被拒絕時才停止.
+  - 模型可以自動呼叫. description 寫成測試的規則, 並要求在執行, 撰寫或修改測試之前載入, 不等到測試失敗. 不讀寫 `.mreq/`.
+- `mreq-tdd`: 新的 skill, 用 test-first 的方式修 bug.
+  - 先寫最小的失敗測試, 確認它因為 bug 的原因失敗, 再修正原因, 然後確認它通過.
+  - 測試的成本太高時 (大量 harness, 脆弱的 mock, 慢的 e2e, 模糊的重現步驟), 改用最接近的可執行檢查. 沒有新測試, 好過一個壞測試.
+  - 開始前載入 `mreq-testguard`, 並遵守它. 有 skill tool 時用 skill tool 載入, 這樣 Claude Code 會填入 testguard 的 script 路徑. 沒有 skill tool 時讀它的 SKILL.md. 沒有安裝時, 依照自己的 Guardrails 執行.
+  - 只有使用者能呼叫 (`/mreq-tdd`). `mreq-apply` 與它的 implementer 例外: 它們修 bug 時讀這個 skill 的檔案.
+
+### Changed
+
+- 共用段落 "Running another mreq skill" (`mreq-define`, `mreq-grill`, `mreq-apply`, `mreq-close`) 現在只定義一次其他 skill 的檔案路徑: `${CLAUDE_SKILL_DIR}/../<name>/SKILL.md`. 步驟只寫 skill 的名稱, 不再重複路徑和變數的說明.
+  - 沒有安裝時的預設行為是停止. 步驟可以指定其他動作, 所以刻意的例外寫在引用的地方.
+  - `mreq-apply` 讀 `mreq-tdd` 時只寫名稱, 路徑由這一段提供. `mreq-tdd` 沒有安裝時, 告知使用者一次, 然後繼續. orchestrate 模式的 implementer 把它寫在報告的 **Commands**.
+  - `mreq-tdd`, `mreq-deepdefine` 與 implementer 的 brief 各只有一處引用, 規則不會比引用短, 所以維持原本的寫法.
+- `mreq-apply`: 修 bug 的 task 改用 `mreq-tdd`: `issue` 文件的每個 task, 以及其他 schema 中修 bug 的 task (例: `mreq-close` 的 finding). 第一個這種 task 之前讀 `mreq-tdd` 的 SKILL.md, 並與 schema 規則一起遵守. 測試的規則由 `mreq-tdd` 讀入, `mreq-apply` 不直接讀 `mreq-testguard`. orchestrate 模式的 implementer 也一樣: 需要問使用者時改成回報 **Blocked**, 並在 **Commands** 列出修正前失敗與修正後通過的執行結果, 修改前就失敗的測試, 與保留的 finding. 沒有安裝 `mreq-tdd` 時照常執行.
+
 ## 0.31.1
 
 ### Fixed

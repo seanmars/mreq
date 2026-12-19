@@ -40,13 +40,15 @@ Run every command on its own: no `cd`, `&&`, `||`, `;`, `|` or `$()`. When any c
 
 ## Running another mreq skill
 
+A step names another mreq skill by its name only. That skill's file is `${CLAUDE_SKILL_DIR}/../<name>/SKILL.md`, for example `${CLAUDE_SKILL_DIR}/../mreq-apply/SKILL.md`. In that file, the skill-directory variable means that skill's directory, not this one.
+
 When a step says to run another mreq skill (`mreq-apply` or `mreq-grill`), start it the way your agent allows, with the arguments the step gives:
 - **With a skill tool** (Claude Code: the Skill tool): call it by the name your skill list shows: `mreq:mreq-apply` when mreq is installed as the Claude Code plugin, `mreq-apply` otherwise. When the call fails with `Unknown skill` and names the skill to use (`Did you mean ...`), call that name once: this is not a denied call.
-- **Without one** (Codex, Grok, Antigravity): read that skill's SKILL.md in full, for example `${CLAUDE_SKILL_DIR}/../mreq-apply/SKILL.md`, and follow it from its first step, with the arguments as its input. In that file, the skill-directory variable means that skill's directory, not this one.
+- **Without one** (Codex, Grok, Antigravity): read that skill's file in full, and follow it from its first step, with the arguments as its input.
 
-When the skill is not installed (the skill tool knows no such skill and names no other, or its SKILL.md does not exist), tell the user which skill to install, and stop.
+When the skill is not installed (the skill tool knows no such skill and names no other, or its file does not exist), tell the user which skill to install, and stop, unless the step gives another action for this case.
 
-When the call is denied, give the user the command that runs it, for example `/mreq-apply <path>`, and the Claude Code allow rule for the name you called, for example `Skill(mreq:mreq-apply)`, then stop. After a denied call, never read the skill's SKILL.md and follow it yourself: the user decides.
+When the call is denied, give the user the command that runs it, for example `/mreq-apply <path>`, and the Claude Code allow rule for the name you called, for example `Skill(mreq:mreq-apply)`, then stop. After a denied call, never read the skill's file and follow it yourself: the user decides.
 
 ## Steps
 
@@ -74,6 +76,7 @@ When the call is denied, give the user the command that runs it, for example `/m
 
 4. **Work the tasks one at a time.**
    In orchestrate mode, follow "Orchestrate mode" in place of this step.
+   Every task of an `issue` document fixes a bug, and so does a task of another schema that fixes one (a finding from `mreq-close`, for example). Before the first such task, read the file of `mreq-tdd` in full ("Running another mreq skill" gives its path), and follow it in each such task, with the schema rules below. Read it as a file, in every agent: only the user can start `mreq-tdd` with a skill tool. When `mreq-tdd` is not installed, do not stop: tell the user once, and go on under the schema rules and the guardrails below.
    Take the next unchecked task. A `### ` heading in `## Tasks` names a phase: it groups tasks and changes nothing in this step. When the task has a `Resume:` line, check what that line says is done against the code, then continue from it.
    1. Re-read `## Goal` and `## Decisions`: the context may have been compressed since you read them.
    2. Implement the smallest change that does the task. Follow the design rules in `${CLAUDE_SKILL_DIR}/DESIGN.md` and the schema rules below. Read that file before your first task, and again when it is no longer in your context.

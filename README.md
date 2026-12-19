@@ -15,6 +15,8 @@
 | `mreq-pro` | 改寫 prompt, 要求頂尖專家的做法: 更深, 不是更大. 先回答關鍵難點, 原始資料, 方法與工具, 外部驗證, 再給出可複製的新 prompt. 沒有給 prompt 時, 改寫最近一次的需求; 對話裡有 `mreq-terms` 的結果時, 改寫它給的 prompt. 接著輸入 `/mreq-define` (不給需求), 就會用這個新 prompt 開始工作 | 只有使用者 |
 | `mreq-terms` | 使用者有想法, 但缺少專家的術語與知識時使用. 依照 prompt, 對話與檔案, 給出 5 到 12 個適合的術語 (意思, 專家知道的事, 已打開確認的連結), 看起來對但不適合的術語, 2 到 3 個相鄰領域, 使用者沒提到的事, 再用術語改寫 prompt. 沒有給 prompt 時, 使用最近一次的需求. 接著輸入 `/mreq-pro` (不給 prompt), 就會加深這個新 prompt; 輸入 `/mreq-define` (不給需求), 就會用它開始工作 | 只有使用者 |
 | `mreq-deepdefine` | 對同一個需求依序執行 `mreq-terms`, `mreq-pro`, `mreq-define`, 只需要輸入 1 個指令. 階段之間不停頓: 先輸出術語, 再輸出加深的 prompt, 然後開始 `mreq-define` 的訪談. 這 3 個 skill 都要安裝 | 只有使用者 |
+| `mreq-testguard` | 寫測試或測試失敗時, 禁止為了綠燈而刪除, 跳過或弱化測試, 也禁止為了測試扭曲程式碼 (例: 在程式碼判斷測試環境). 開始前記錄已經失敗的測試, 這些測試只回報, 不修改. 新測試必須證明能抓到 bug. 誰對由規格決定: 要改既有的測試時, 先附上舊斷言, 新斷言與規格的出處, 再問使用者. 完成前執行 `testguard.py check` 檢查 git diff, 每個 finding 都要還原或寫出理由. 無法誠實變綠時, 回報紅燈. 它不讀寫 `.mreq/` | 使用者, agent |
+| `mreq-tdd` | 用 test-first 的方式修 bug: 先寫最小的失敗測試, 確認它因為 bug 的原因失敗, 再修正原因, 然後確認它通過. 測試的成本太高時, 改用最接近的可執行檢查. 它讀 `mreq-testguard` 並遵守測試的規則. `mreq-apply` 修 bug 時會讀它. 改寫自 [pstack](https://github.com/cursor/plugins/tree/main/pstack) 的 `tdd` (MIT) | 只有使用者 (`mreq-apply` 修 bug 時讀它的檔案) |
 | `receiving-code-review` | 收到 code review 的意見時, 先對照 codebase 驗證每一項, 再逐項實作與測試. 意見不清楚時先問; 意見錯誤時, 用技術理由反駁. 不使用客套的同意或感謝. 它是附帶的工具, 不屬於 mreq 流程: 它不讀寫 `.mreq/`. 內容來自 [obra/superpowers](https://github.com/obra/superpowers) (MIT), 授權聲明在 skill 目錄的 `LICENSE` | 使用者, agent |
 
 「誰能呼叫」由各 agent 自己的設定控制. Claude Code, Grok 與 Antigravity 讀 SKILL.md 的 `disable-model-invocation`. Codex 讀各 skill 的 `agents/openai.yaml` (`allow_implicit_invocation: false`). 其他 agent 可能兩者都不讀, 模型可能自動觸發任何一個 skill. `mreq-close` 核對通過後會直接刪除文件.
@@ -98,6 +100,8 @@ skills/           # 只限使用者呼叫的 skill 另有 agents/openai.yaml (Co
 ├── mreq-govern/
 ├── mreq-terms/
 ├── mreq-deepdefine/  # 讀 mreq-terms, mreq-pro, mreq-define 的 SKILL.md 並依序執行
+├── mreq-testguard/   # 複本: scripts/testguard.py
+├── mreq-tdd/         # 載入 mreq-testguard; 改寫自 pstack 的 tdd (MIT)
 └── receiving-code-review/  # 來自 obra/superpowers, 附上游的 LICENSE (MIT)
 shared/           # 複本的來源, 不是 skill: scripts/, vendor/, GRILL.md, MERMAID.md
 tools/

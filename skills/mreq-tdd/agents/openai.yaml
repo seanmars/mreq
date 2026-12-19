@@ -1,0 +1,6 @@
+interface:
+  display_name: "mreq-tdd"
+  short_description: "Fix a bug test-first, under the test rules of mreq-testguard."
+
+policy:
+  allow_implicit_invocation: false

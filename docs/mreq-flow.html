@@ -293,6 +293,8 @@ footer { color: var(--ink-faint); font-size: 16px; text-align: center; margin-to
     <tr><td><code>mreq-pro</code></td><td>改寫 prompt, 要求頂尖專家的做法</td><td>四題的答案與新 prompt</td><td>只在對話裡</td></tr>
     <tr><td><code>mreq-terms</code></td><td>教使用者這件工作的專家術語</td><td>術語, 知識與用術語改寫的 prompt</td><td>只在對話裡</td></tr>
     <tr><td><code>mreq-deepdefine</code></td><td>對同一個需求依序執行 <code>mreq-terms</code>, <code>mreq-pro</code>, <code>mreq-define</code></td><td>前兩個階段的回覆, 然後是 <code>mreq-define</code> 的產出</td><td>前兩個階段只在對話裡. 之後與 <code>mreq-define</code> 相同</td></tr>
+    <tr><td><code>mreq-tdd</code></td><td>用 test-first 的方式修 bug, 並遵守 <code>mreq-testguard</code> 的規則. <code>mreq-apply</code> 修 bug 時會讀它</td><td>修正前失敗, 修正後通過的測試, 與執行的證據</td><td>只有修正需要的程式碼與測試. 不寫 <code>.mreq/</code></td></tr>
+    <tr><td><code>mreq-testguard</code></td><td>寫測試或測試失敗時, 禁止為了綠燈而刪除, 跳過或弱化測試. 不使用任務文件</td><td>完成前的 <code>testguard.py check</code> 結果, 與每個 finding 的理由</td><td>只有工作本身修改的程式碼與測試. 不寫 <code>.mreq/</code></td></tr>
     <tr><td><code>mreq-govern</code></td><td>長時間自主重構整個 codebase, 降低架構的 entropy. 不使用任務文件</td><td>架構紀錄, 以及專用 branch 上一個 batch 一個的 commit</td><td>程式碼與 <code>docs/architecture/</code>, 都在 <code>refactor/architecture-governance</code> branch. 不寫 <code>.mreq/</code></td></tr>
   </table>
   <figure class="diagram">
@@ -422,7 +424,7 @@ flowchart TD
   D -- "不認得這個 skill,<br>也沒有指出其他名稱" --> MISS(["告知要安裝<br>哪一個 skill, 停止"]):::stop
   F -- "檔案不存在" --> MISS
     </script>
-    <figcaption>四個會交接的 skill (define, grill, apply, close) 用同一段 "Running another mreq skill". 測試檢查這四份內容一字不差</figcaption>
+    <figcaption>四個會交接的 skill (define, grill, apply, close) 用同一段 "Running another mreq skill". 這一段只定義一次其他 skill 的檔案路徑 (<code>../&lt;name&gt;/SKILL.md</code>), 步驟只寫 skill 的名稱. 測試檢查這四份內容一字不差</figcaption>
   </figure>
   <ul>
     <li><code>Unknown skill</code> 並指出名稱 (<code>Did you mean ...</code>) 時, 用那個名稱呼叫一次. 這不算被拒絕.</li>
@@ -520,7 +522,7 @@ stateDiagram-v2
 
 <section class="block" id="parts">
   <h2><span class="stamp sub" aria-hidden="true">件</span>元件與呼叫權限</h2>
-  <p>每個 skill 都帶著自己需要的檔案, 不讀其他 skill 的目錄. 唯一的例外是交接: 沒有 skill tool 的 agent 會讀目標 skill 的 <code>SKILL.md</code>, 而 <code>mreq-deepdefine</code> 在每一種 agent 都讀它串連的 3 個 <code>SKILL.md</code>. 所以可以只安裝部分 skill. 多個 skill 使用的檔案, 每個 skill 各有一份複本.</p>
+  <p>每個 skill 都帶著自己需要的檔案, 不讀其他 skill 的目錄. 唯一的例外是交接: 沒有 skill tool 的 agent 會讀目標 skill 的 <code>SKILL.md</code>, 而 <code>mreq-deepdefine</code> 在每一種 agent 都讀它串連的 3 個 <code>SKILL.md</code>. <code>mreq-apply</code> 與它的 implementer 修 bug 時會讀 <code>mreq-tdd</code> 的 <code>SKILL.md</code>, 而 <code>mreq-tdd</code> 用 skill tool 載入 <code>mreq-testguard</code>, 沒有 skill tool 時讀它的 <code>SKILL.md</code>; 沒有安裝時告知一次, 然後照常執行. 所以可以只安裝部分 skill. 多個 skill 使用的檔案, 每個 skill 各有一份複本.</p>
   <table>
     <tr><th>skill</th><th>輸入</th><th>使用者</th><th>agent</th><th>front matter</th></tr>
     <tr><td><code>mreq-define</code></td><td><code>[&lt;request&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>

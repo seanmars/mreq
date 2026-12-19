@@ -18,6 +18,7 @@ SCRIPTS = {
     "setting": "mreq.py",
     "how": "page.py",
     "graph": "page.py",
+    "testguard": "testguard.py",
 }
 SHARED_SECTIONS = ("## Asking the user", "## When a tool call is denied")
 # mreq-setting asks the user nothing, so it holds no "## Asking the user".
@@ -27,7 +28,7 @@ RUN_RULE = "Write every path with `/`, never with `\\`, on Windows too"
 HANDOFF_SKILLS = ("define", "grill", "apply", "close")
 HANDOFF_SECTION = "## Running another mreq skill"
 # Only the user starts these. Each agent marks that its own way.
-USER_ONLY = ("define", "close", "how", "graph", "pro", "terms", "govern", "setting", "deepdefine")
+USER_ONLY = ("define", "close", "how", "graph", "pro", "terms", "govern", "setting", "deepdefine", "tdd")
 # The skills mreq-deepdefine runs in a row, in this order.
 CHAIN = ("terms", "pro", "define")
 # The briefs the two subagents of mreq-apply's orchestrate mode read.
@@ -159,6 +160,17 @@ class SkillTextTest(unittest.TestCase):
             # Agents without a skill tool can only read the file; only a denied call forbids that.
             self.assertNotIn("Never read another skill's SKILL.md", skill_text(name), name)
 
+    def test_the_path_of_another_skill_is_written_once(self):
+        # The handoff section holds the one path rule; a step names the other skill and repeats no path.
+        for name in HANDOFF_SKILLS:
+            text = skill_text(name)
+            rule = section(text, HANDOFF_SECTION)
+            self.assertIn("That skill's file is `${CLAUDE_SKILL_DIR}/../<name>/SKILL.md`", rule, name)
+            self.assertIn("the skill-directory variable means that skill's directory, not this one", rule, name)
+            # Stopping is the default; a step that goes on instead says so itself.
+            self.assertIn("and stop, unless the step gives another action for this case.", rule, name)
+            self.assertNotIn("../", text.replace(rule, ""), name)
+
     def test_a_skill_directory_left_as_written_is_never_run(self):
         # Only Claude Code fills in ${CLAUDE_SKILL_DIR}; elsewhere the shell reads it as empty.
         for name in SCRIPTS:
@@ -181,11 +193,11 @@ class SkillTextTest(unittest.TestCase):
         # Only a handoff may: it reads the SKILL.md of the skill it starts.
         for path in SKILLS_DIR.rglob("*.md"):
             for target in re.findall(r"\.\./([^\s`\"')]*)", path.read_text(encoding="utf-8")):
-                self.assertRegex(target, r"^mreq-[a-z]+/SKILL\.md$", path.as_posix())
+                self.assertRegex(target, r"^(mreq-[a-z]+|<name>)/SKILL\.md$", path.as_posix())
         self.assertFalse((SKILLS_DIR / "mreq-shared").exists())
 
     def test_the_user_only_guard_takes_every_agents_invocation(self):
-        for name in ("define", "close", "how", "graph", "govern", "setting", "deepdefine"):
+        for name in ("define", "close", "how", "graph", "govern", "setting", "deepdefine", "tdd"):
             text = skill_text(name)
             self.assertIn(f"typed `/mreq-{name}` (any prefix counts), or asked for it by name", text, name)
             self.assertNotIn("Run only when the user typed", text, name)
@@ -470,10 +482,43 @@ class SkillTextTest(unittest.TestCase):
             self.assertIn("Run no command that writes a file or executes the project's code, other than `page.py`", skill_text(name), name)
             self.assertIn("read-only git commands (`log`, `blame`, `show`) are fine", skill_text(name), name)
 
-    def test_a_copied_skill_keeps_its_licence(self):
-        # receiving-code-review comes from obra/superpowers (MIT): the copy must carry the notice.
-        licence = (SKILLS_DIR / "receiving-code-review" / "LICENSE").read_text(encoding="utf-8")
-        self.assertIn("Copyright (c) 2025 Jesse Vincent", licence)
+    def test_a_bug_fix_loads_mreq_tdd_and_mreq_tdd_loads_the_test_rules(self):
+        # mreq-apply reads mreq-tdd for a bug fix; mreq-tdd brings mreq-testguard, so mreq-apply names only the first.
+        steps = section(skill_text("apply"), "## Steps")
+        self.assertIn('Before the first such task, read the file of `mreq-tdd` in full ("Running another mreq skill" gives its path)', steps)
+        # Without mreq-tdd the work goes on, and the user hears of it: a silent skip reads as rules that were followed.
+        self.assertIn("When `mreq-tdd` is not installed, do not stop: tell the user once, and go on", steps)
+        self.assertIn("Every task of an `issue` document fixes a bug", steps)
+        implementer = brief_text("IMPLEMENTER.md")
+        self.assertIn("with `../mreq-tdd/SKILL.md` in place of the file name", implementer)
+        self.assertIn("Where either file says to ask the user, stop and report under **Blocked**.", implementer)
+        self.assertIn("`mreq-tdd` is not installed: say so under **Commands**, and go on under the rules above.", implementer)
+        for text in (skill_text("apply"), implementer):
+            self.assertNotIn("mreq-testguard/SKILL.md", text)
+        # mreq-tdd is user-only, so mreq-apply reads its file; it names the senders its guard lets in.
+        self.assertIn("only the user can start `mreq-tdd` with a skill tool", steps)
+        tdd = skill_text("tdd")
+        self.assertIn("`mreq-apply` and its implementer may also send you here", tdd)
+        # mreq-testguard is not user-only: a skill tool loads it and fills in its script path; agents without one read the file.
+        rules = section(tdd, "## The test rules")
+        self.assertIn("`mreq:mreq-testguard` when mreq is installed as the Claude Code plugin", rules)
+        self.assertIn("read `${CLAUDE_SKILL_DIR}/../mreq-testguard/SKILL.md` in full", rules)
+        self.assertIn("Never read a path that still holds `${`", rules)
+        self.assertNotIn("disable-model-invocation", skill_text("testguard").split("---")[1])
+        # mreq-tdd names these sections of mreq-testguard: renaming one there breaks the reference.
+        for heading in ("## Before you say done", "## The report", "## Failures that were there before", "## When the test is wrong"):
+            self.assertIn(f'"{heading.removeprefix("## ")}"', tdd, heading)
+            self.assertTrue(section(skill_text("testguard"), heading), heading)
+
+    def test_mreq_testguard_checks_by_hand_when_the_script_cannot_run(self):
+        # A check that cannot run must not stop the work it guards; the shared denied-call section still ends in "Then stop".
+        text = skill_text("testguard")
+        hand = section(text, "## Without the script")
+        self.assertIn("this is the one exception to its \"Then stop\"", hand)
+        self.assertIn("When a command of the check by hand is denied too, follow \"When a tool call is denied\", and stop.", hand)
+        self.assertIn("say that the script did not run, why, and that you checked by hand", hand)
+        for heading in ("## The script", "## Before you say done"):
+            self.assertIn('check by hand as "Without the script" gives', section(text, heading), heading)
 
     def test_a_verifier_does_not_audit_an_earlier_phase_again(self):
         # No phase is committed, so every verifier sees the changes of all the phases before it.

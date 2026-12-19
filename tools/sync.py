@@ -25,6 +25,7 @@ COPIES = {
     "vendor/pele.global.js": PAGE_SKILLS,
     "vendor/pele.LICENSE": PAGE_SKILLS,
     "MERMAID.md": PAGE_SKILLS,
+    "scripts/testguard.py": ("testguard",),
 }
 
 
