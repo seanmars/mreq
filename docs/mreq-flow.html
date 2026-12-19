@@ -1430,14 +1430,14 @@ flowchart TD
     <tr><td>找不到測試指令 (文件, README, agent 指示檔都沒有)</td><td>不詢問</td><td></td><td>找不到測試指令, 沒有執行. 不算通過</td></tr>
     <tr><td>測試失敗</td><td>列出每個失敗, 問一次</td><td><code>Fix now (mreq-apply)</code> / <code>Close anyway</code> / <code>Stop</code></td><td>選了 Close anyway 的失敗測試</td></tr>
     <tr><td>測試沒執行 (Step 3 的指令被拒絕)</td><td>原樣給出每個沒執行的指令, 各附一條 allow rule, 問一次</td><td><code>Close anyway</code> / <code>Keep it</code></td><td>沒執行的指令. 不算通過</td></tr>
-    <tr><td>finding (partly done, done differently, missing)</td><td>每個 finding 一題: 引用文件的那一行, 說明程式碼做了什麼</td><td><code>Accept the code</code> / <code>Fix the code</code></td><td>接受的 finding 列為 accepted departure</td></tr>
+    <tr><td>finding (partly done, done differently, missing)</td><td>每個 finding 一題: 引用文件的那一行, 說明程式碼做了什麼</td><td><code>Accept the code</code> / <code>Fix the code</code></td><td>使用者接受的 finding</td></tr>
   </table>
   <p>"不算通過" 而且不詢問的四種結果, 單獨出現時直接到 Step 5. 同時有其他結果時, 依其他結果處理.</p>
   <p>Step 4 的問題一起問, 測試的問題排前面, 一次最多 4 題; 超過時, 等使用者回答後再問下一批. 使用者選了 <code>Stop</code> 或 <code>Keep it</code> 後, 不再問剩下的問題. 然後依序套用第一條符合的規則:</p>
   <ol>
     <li>任一 <code>Stop</code> 或 <code>Keep it</code>: 停止, 不刪除. 給出 <code>/mreq-apply &lt;path&gt;</code>, 附上沒有選 Close anyway 的失敗, 選了 Fix the code 的 finding, 與還沒問到的 finding. 都沒有時只停止.</li>
     <li>任一 <code>Fix now</code> 或 <code>Fix the code</code>: 交給 <code>mreq-apply</code>. 失敗的測試只在選了 Fix now 時才帶過去; finding 只帶選了 Fix the code 的.</li>
-    <li>其他: 到 Step 5. 報告列出選了 Close anyway 的失敗測試, 沒執行的指令, 與接受的 finding (accepted departure).</li>
+    <li>其他: 到 Step 5.</li>
   </ol>
 
   <h3>Step 5: 刪除</h3>
@@ -1451,7 +1451,7 @@ flowchart TD
   <p>一定說明刪除了什麼, 以及檢查發現了什麼. 再列出下面適用的每一項:</p>
   <div class="grid2">
     <ul>
-      <li>每個 accepted departure.</li>
+      <li>每個使用者接受的 finding.</li>
       <li>每個未完成的 task.</li>
       <li>每個選了 Close anyway 的失敗測試.</li>
       <li>每個沒執行的指令.</li>
@@ -1595,7 +1595,7 @@ flowchart TD
     <li>問新問題的追問從 Step 1 重新開始. 修改頁面的追問重走 Step 6, 這時 4 句說明頁面改了什麼, 不列新增的內容.</li>
     <li>頁面 build 之前有 Write, Edit 或指令被拒絕時: 只回覆被拒絕的路徑或指令與 allow rule, 然後停止. 不在對話裡回答問題.</li>
   </ul>
-  <div class="callout"><strong>規則:</strong> 使用者確認解讀前, 不開始分析, 除非使用者明確要求跳過確認. 除了 <code>.mreq/how/</code>, 不在專案內寫任何東西. 除了 <code>page.py</code> 與使用者要求時開啟頁面的指令, 不執行會寫入檔案或執行專案程式碼的指令; 唯讀的搜尋與唯讀的 git 指令可以使用. 不執行也不 import 專案程式碼, 只讀它; 行為不清楚時, 寫進 Open Questions. 解說實際執行的程式碼, 不是文件描述的內容; 兩者的差異要回報. 無法追蹤的部分寫進 Open Questions. 沒有 <code>--detail</code> 時, 頁面與回覆不放路徑, <code>path:line</code> 與讀者自己不用的程式碼名稱, 但每個說法仍要對照程式碼確認.</div>
+  <div class="callout"><strong>規則:</strong> 使用者確認解讀前, 不開始分析, 除非使用者明確要求跳過確認. 除了 <code>.mreq/how/</code>, 不在專案內寫任何東西. 除了 <code>page.py</code> 與使用者要求時開啟頁面的指令, 不執行會寫入檔案或執行專案程式碼的指令; 唯讀的搜尋與唯讀的 git 指令可以使用. 解說實際執行的程式碼, 不是文件描述的內容; 兩者的差異要回報. 無法追蹤的部分, 與只讀程式碼看不清楚的行為, 寫進 Open Questions. 沒有 <code>--detail</code> 時, 頁面與回覆不放路徑, <code>path:line</code> 與讀者自己不用的程式碼名稱, 但每個說法仍要對照程式碼確認.</div>
 </section>
 
 <!-- ============================== 7 ============================== -->
@@ -1691,7 +1691,7 @@ flowchart TD
       <p>選能用最少元素回答需求的類型. 只有第一張圖無法呈現的內容, 才加第二張圖.</p>
     </div>
   </div>
-  <div class="callout"><strong>規則:</strong> 使用者確認解讀前, 不畫圖, 除非使用者明確要求跳過確認. 除了 <code>.mreq/graph/</code>, 不在專案內寫任何東西. 除了 <code>page.py</code> 與使用者要求時開啟頁面的指令, 不執行會寫入檔案或執行專案程式碼的指令; 唯讀的搜尋與唯讀的 git 指令可以使用. 不執行也不 import 專案程式碼, 只讀它. 只畫描述或來源說的內容; 每個假設都寫在頁面上.</div>
+  <div class="callout"><strong>規則:</strong> 使用者確認解讀前, 不畫圖, 除非使用者明確要求跳過確認. 除了 <code>.mreq/graph/</code>, 不在專案內寫任何東西. 除了 <code>page.py</code> 與使用者要求時開啟頁面的指令, 不執行會寫入檔案或執行專案程式碼的指令; 唯讀的搜尋與唯讀的 git 指令可以使用. 只畫描述或來源說的內容; 每個假設都寫在頁面上.</div>
 </section>
 
 <section class="block" id="page-build">

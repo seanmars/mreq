@@ -12,7 +12,7 @@
   - `mreq-how`, `mreq-graph`: 刪除 Guardrails 中重複的 "不執行專案的程式碼".
 - `check.mjs` 不再輸出 `type` 與 `column`: `page.py` 不讀這 2 個欄位.
 - `page.py` 改用標準函式庫的 `html.escape` 與 `Path.is_relative_to`. 頁面標題, 問題與 meta 裡的 `'` 現在輸出成 `&#x27;`, 顯示相同.
-- `testguard.py check`: script 本身只讀一次, 而且先比對檔案大小. 之前每個變更的檔案都完整讀取 2 個檔案.
+- `testguard.py check`: script 本身只讀一次, 而且先比對檔案大小. 之前每個變更的檔案都完整讀取 2 個檔案. `main()` 找 git root 時改用 script 內既有的 `git()` helper. 輸出不變.
 
 ### Fixed
 
