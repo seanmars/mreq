@@ -276,6 +276,14 @@ def check_file(path: str, status: str, hunks: list) -> list:
     return each_added("test-env-check", path, hunks, TEST_ENV)
 
 
+def is_this_script(root: Path, path: str) -> bool:
+    """This script holds the patterns it looks for, so a copy of it is no finding: an installed skill is not the work under check."""
+    try:
+        return (root / path).read_bytes() == Path(__file__).read_bytes()
+    except OSError:
+        return False
+
+
 def check(root: Path, base: str | None) -> tuple:
     """The findings, and the line that says what was checked."""
     if base is None:
@@ -296,9 +304,11 @@ def check(root: Path, base: str | None) -> tuple:
     new = untracked(root)
     findings = []
     for path in sorted(set(status) | set(hunks)):
-        findings += check_file(path, status.get(path, "M"), hunks.get(path, []))
+        if not is_this_script(root, path):
+            findings += check_file(path, status.get(path, "M"), hunks.get(path, []))
     for path in sorted(new):
-        findings += check_file(path, "A", new[path])
+        if not is_this_script(root, path):
+            findings += check_file(path, "A", new[path])
     summary = f"Checked {len(set(status) | set(hunks))} changed files against {label}, and {len(new)} untracked files."
     return findings, summary
 

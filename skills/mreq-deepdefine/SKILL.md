@@ -19,7 +19,7 @@ Run three skills in a row on one request, so the user types one command instead 
 - `${CLAUDE_SKILL_DIR}/../mreq-pro/SKILL.md`
 - `${CLAUDE_SKILL_DIR}/../mreq-define/SKILL.md`
 
-`${CLAUDE_SKILL_DIR}` is the directory that holds this SKILL.md. Claude Code fills in its absolute path; other agents may leave the variable as written. Then put the absolute path of this SKILL.md's directory in its place yourself, before the first read that uses it: the directory of the path you loaded this file from (Codex gives it in the skill's `<path>`, Grok in the skill list's `Absolute path`). Never read a path that still holds `${`. Write every path with `/`, never with `\`, on Windows too.
+When your agent's skill list already gives a skill's absolute path, use that path; otherwise use the sibling path above. `${CLAUDE_SKILL_DIR}` is the directory that holds this SKILL.md. Claude Code fills in its absolute path; other agents may leave the variable as written. Then put the absolute path of this SKILL.md's directory in its place yourself, before the first read that uses it: the directory of the path you loaded this file from (Codex gives it in the skill's `<path>`, Grok in the skill list's `Absolute path`, Antigravity in the skill list). Never read a path that still holds `${`. Write every path with `/`, never with `\`, on Windows too.
 
 Read all three files in full before you write anything to the user. Read them as files, in every agent: never start one of them with a skill tool, because only the user can start these skills that way. In each file, the skill-directory variable means that skill's directory, not this one.
 

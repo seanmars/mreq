@@ -127,6 +127,17 @@ class TestguardTest(unittest.TestCase):
         self.write("README.md", "The code never reads PYTEST_CURRENT_TEST.\n")
         self.assertNotIn("test-env-check", self.check().stdout)
 
+    def test_an_installed_copy_of_the_script_is_no_finding(self):
+        # The script holds the patterns it looks for. A skill installed and not yet committed is not the work under check.
+        source = TESTGUARD.read_text(encoding="utf-8")
+        self.write(".agents/skills/mreq-testguard/scripts/testguard.py", source)
+        run = self.check()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("No findings.", run.stdout)
+        # A copy someone edited is the work under check again.
+        self.write(".agents/skills/mreq-testguard/scripts/testguard.py", source + "IS_TEST = True\n")
+        self.assertIn("test-env-check .agents/skills/mreq-testguard/scripts/testguard.py", self.check().stdout)
+
     def test_an_untracked_test_file_with_a_focus_marker_is_a_finding(self):
         self.write("web/cart.test.js", "describe('cart', () => {\n  it.only('adds', () => {\n    expect(1).toBe(1)\n  })\n})\n")
         run = self.check()

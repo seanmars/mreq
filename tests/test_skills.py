@@ -165,7 +165,7 @@ class SkillTextTest(unittest.TestCase):
         for name in HANDOFF_SKILLS:
             text = skill_text(name)
             rule = section(text, HANDOFF_SECTION)
-            self.assertIn("That skill's file is `${CLAUDE_SKILL_DIR}/../<name>/SKILL.md`", rule, name)
+            self.assertIn("that skill's file is `${CLAUDE_SKILL_DIR}/../<name>/SKILL.md`", rule, name)
             self.assertIn("the skill-directory variable means that skill's directory, not this one", rule, name)
             # Stopping is the default; a step that goes on instead says so itself.
             self.assertIn("and stop, unless the step gives another action for this case.", rule, name)
@@ -176,6 +176,8 @@ class SkillTextTest(unittest.TestCase):
         for name in SCRIPTS:
             text = section(skill_text(name), "## The script")
             self.assertIn("Never run a command or read a path that still holds `${`", text, name)
+            # The error names another path in each shell: PowerShell keeps `/scripts/` or adds the drive, Git Bash adds its install folder.
+            self.assertIn("or in Git's install folder, such as `C:/Program Files/Git/scripts/`: Git Bash rewrites the path", text, name)
             # An empty variable makes uv fail too; switching to python would only repeat the bad path.
             self.assertIn("neither is a script path that does not exist", text, name)
 
@@ -251,7 +253,8 @@ class SkillTextTest(unittest.TestCase):
     def test_the_orchestrate_briefs_are_read_by_an_absolute_path(self):
         loop = orchestrator_loop()
         for brief in BRIEFS:
-            self.assertIn(f"`${{CLAUDE_SKILL_DIR}}/{brief}`, written as an absolute path", loop, brief)
+            self.assertIn(f"`{brief}` (next to this file), written as an absolute path", loop, brief)
+        self.assertNotIn("${", loop)
         self.assertIn('argument-hint: "[<path>] [--orch|--no-orch]"', skill_text("apply"))
 
     def test_the_implementer_brief_keeps_the_rules_it_copies(self):
@@ -490,7 +493,7 @@ class SkillTextTest(unittest.TestCase):
         self.assertIn("When `mreq-tdd` is not installed, do not stop: tell the user once, and go on", steps)
         self.assertIn("Every task of an `issue` document fixes a bug", steps)
         implementer = brief_text("IMPLEMENTER.md")
-        self.assertIn("with `../mreq-tdd/SKILL.md` in place of the file name", implementer)
+        self.assertIn("putting `mreq-tdd/SKILL.md` in place of `mreq-apply/IMPLEMENTER.md` (with no `..` segment in the path)", implementer)
         self.assertIn("Where either file says to ask the user, stop and report under **Blocked**.", implementer)
         self.assertIn("`mreq-tdd` is not installed: say so under **Commands**, and go on under the rules above.", implementer)
         for text in (skill_text("apply"), implementer):

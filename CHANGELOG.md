@@ -12,6 +12,7 @@
   - 主張測試綁定實作細節時, 要用兩個假想的修改證明: 破壞行為時測試失敗, 只改內部時測試通過.
   - Production code 的禁止清單加上: 把值夾進測試期望的範圍, 丟掉造成失敗的狀態. guard 只在規格允許該狀態時才算修正.
   - 新的 `testguard.py check [--base <rev>]` 讀 git diff 與 untracked 檔案, 列出可能換取綠燈的修改: `test-removed`, `assertion-removed`, `assertion-changed`, `skip-added`, `retry-added`, `error-swallowed`, `snapshot-changed`, `test-env-check`, `gate-loosened` (CI, 測試 script 或 coverage 設定讓失敗的測試不擋 build, 例: `continue-on-error: true`, `|| true`, 降低 `fail_under`, 移除執行測試的 step). 完成前要執行, 每個 finding 都要還原或寫出理由. 它只比對 pattern, 沒有 finding 不代表沒有作弊.
+  - `check` 略過內容與 script 本身相同的檔案. script 含有它要找的 pattern, 所以 skill 安裝後還沒 commit 時, 每一份複本原本會產生 2 個 `test-env-check`. 修改過的複本仍然會檢查.
   - script 無法執行時 (沒有 `uv` 或 Python, `check` 指令被拒絕, 或 exit code 2), 改成自己審查 `git diff`, 不停止工作. 報告中寫明 script 沒有執行, 原因, 以及改用人工檢查. 人工檢查的指令也被拒絕時才停止.
   - 模型可以自動呼叫. description 寫成測試的規則, 並要求在執行, 撰寫或修改測試之前載入, 不等到測試失敗. 不讀寫 `.mreq/`.
 - `mreq-tdd`: 新的 skill, 用 test-first 的方式修 bug.
@@ -27,6 +28,7 @@
   - `mreq-apply` 讀 `mreq-tdd` 時只寫名稱, 路徑由這一段提供. `mreq-tdd` 沒有安裝時, 告知使用者一次, 然後繼續. orchestrate 模式的 implementer 把它寫在報告的 **Commands**.
   - `mreq-tdd`, `mreq-deepdefine` 與 implementer 的 brief 各只有一處引用, 規則不會比引用短, 所以維持原本的寫法.
 - `mreq-apply`: 修 bug 的 task 改用 `mreq-tdd`: `issue` 文件的每個 task, 以及其他 schema 中修 bug 的 task (例: `mreq-close` 的 finding). 第一個這種 task 之前讀 `mreq-tdd` 的 SKILL.md, 並與 schema 規則一起遵守. 測試的規則由 `mreq-tdd` 讀入, `mreq-apply` 不直接讀 `mreq-testguard`. orchestrate 模式的 implementer 也一樣: 需要問使用者時改成回報 **Blocked**, 並在 **Commands** 列出修正前失敗與修正後通過的執行結果, 修改前就失敗的測試, 與保留的 finding. 沒有安裝 `mreq-tdd` 時照常執行.
+- `## The script` (8 個執行 script 的 skill): 變數沒有代入時的錯誤說明補上 Git Bash. Git Bash 把 `/scripts/...` 改寫成 Git 安裝目錄下的路徑 (例: `C:/Program Files/Git/scripts/`), 原本的說明只涵蓋 `/scripts/` 與 drive root.
 
 ## 0.31.1
 

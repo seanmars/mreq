@@ -29,12 +29,14 @@ Ask with options, so the user picks instead of types:
 
 ## The script
 
-The script is `${CLAUDE_SKILL_DIR}/scripts/mreq.py`. `${CLAUDE_SKILL_DIR}` is the directory that holds this SKILL.md. Claude Code fills in its absolute path; other agents may leave the variable as written. Then put the absolute path of this SKILL.md's directory in its place yourself, before the first command or file read that uses it: the directory of the path you loaded this file from (Codex gives it in the skill's `<path>`, Grok in the skill list's `Absolute path`). Never run a command or read a path that still holds `${`: the shell reads it as an empty variable, and the command or read fails. An error that names a path starting with `/scripts/` means the variable was empty: put the path in its place and run the same command again. Every document path you show the user is the absolute path the script printed.
+The script is `${CLAUDE_SKILL_DIR}/scripts/mreq.py`. `${CLAUDE_SKILL_DIR}` is the directory that holds this SKILL.md. Claude Code fills in its absolute path; other agents may leave the variable as written. Then put the absolute path of this SKILL.md's directory in its place yourself, before the first command or file read that uses it: the directory of the path you loaded this file from (Codex gives it in the skill's `<path>`, Grok in the skill list's `Absolute path`, Antigravity in the skill list). Never run a command or read a path that still holds `${`: the shell reads it as an empty variable, and the command or read fails. An error that names a path starting with `/scripts/` (on Windows also a `scripts` folder at the drive root, or in Git's install folder, such as `C:/Program Files/Git/scripts/`: Git Bash rewrites the path) means the variable was empty: put the path in its place and run the same command again. Every document path you show the user is the absolute path the script printed.
 
 Write every path with `/`, never with `\`, on Windows too: the script prints its paths that way, and a shell can drop a `\`. Run `uv run "${CLAUDE_SKILL_DIR}/scripts/mreq.py" <command>` first, with the script's path always in double quotes. When `uv` fails before the script starts (`uv` is not found, or `uv` prints its own error, for example a cache directory it cannot create or a download a sandbox blocks), run `python` in place of `uv run`; when `python` is not found, run `python3`. On Windows, a `python` or `python3` that prints nothing, or only a Microsoft Store hint, is not found. Once one of them starts the script, run every later script command in this conversation with it, and do not try `uv run` again. An error the script prints is not a reason to switch, and neither is a script path that does not exist (`Failed to spawn`, `can't open file`): fix the path instead. A denied command is not a reason either: follow "When a tool call is denied". In Claude Code, the allow rule for a denied script command is `Bash(uv run *scripts/mreq.py*)` or `PowerShell(uv run *scripts/mreq.py*)` (`python` or `python3` in place of `uv run` when you ran it).
 
 - `list`: every document, most recently updated first. An item with `warning` or `error` is a file the script cannot trust: name it to the user.
 - `delete <path>`: deletes the document. It refuses any file outside `.mreq/`.
+
+Quote `<path>` in double quotes when it contains spaces.
 
 ## When a tool call is denied
 
@@ -42,7 +44,7 @@ Run every command on its own: no `cd`, `&&`, `||`, `;`, `|` or `$()`. When any c
 
 ## Running another mreq skill
 
-A step names another mreq skill by its name only. That skill's file is `${CLAUDE_SKILL_DIR}/../<name>/SKILL.md`, for example `${CLAUDE_SKILL_DIR}/../mreq-apply/SKILL.md`. In that file, the skill-directory variable means that skill's directory, not this one.
+A step names another mreq skill by its name only. When your agent's skill list already gives that skill's absolute path, use that path; otherwise that skill's file is `${CLAUDE_SKILL_DIR}/../<name>/SKILL.md`, for example `${CLAUDE_SKILL_DIR}/../mreq-apply/SKILL.md`. In that file, the skill-directory variable means that skill's directory, not this one.
 
 When a step says to run another mreq skill (`mreq-apply` or `mreq-grill`), start it the way your agent allows, with the arguments the step gives:
 - **With a skill tool** (Claude Code: the Skill tool): call it by the name your skill list shows: `mreq:mreq-apply` when mreq is installed as the Claude Code plugin, `mreq-apply` otherwise. When the call fails with `Unknown skill` and names the skill to use (`Did you mean ...`), call that name once: this is not a denied call.
