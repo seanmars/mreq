@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- 精簡 skill 的文字: 刪除同一個檔案內, 或一定會讀到的 reference 內, 已經有的規則. 行為不變.
+  - `mreq-apply`: `description` 不再列出 schema. 刪除 step 4 與 "Findings from mreq-close" 中重述 step 2 與 step 4 的句子.
+  - `mreq-grill`: `description` 不再列出寫回的 section. 刪除 `GRILL.md` 已經有的 3 句 (四象限的回報順序, 不建立檔案, 確認前不寫入).
+  - `mreq-define`: 刪除 step 3 中重述 "Asking the user" 與 step 1 的 2 個 bullet, `## The script` 中 step 5 已經涵蓋的日期規則, 與 "Grill without a document" 中 `GRILL.md` 已經有的 1 句.
+  - `mreq-close`: step 4 中 4 種不提問的情況共用的規則 (不算通過, 沒有其他情況時到 step 5) 只寫一次. 報告統一使用 "finding the user accepted", 不再使用 "accepted departure".
+  - `mreq-how`, `mreq-graph`: 刪除 Guardrails 中重複的 "不執行專案的程式碼".
+- `check.mjs` 不再輸出 `type` 與 `column`: `page.py` 不讀這 2 個欄位.
+- `page.py` 改用標準函式庫的 `html.escape` 與 `Path.is_relative_to`. 頁面標題, 問題與 meta 裡的 `'` 現在輸出成 `&#x27;`, 顯示相同.
+- `testguard.py check`: script 本身只讀一次, 而且先比對檔案大小. 之前每個變更的檔案都完整讀取 2 個檔案.
+
+### Fixed
+
+- `mreq-apply` 的 implementer brief: "follow the design rules of that file" 的 "that file" 在 0.32.0 加入 `mreq-tdd` 的說明後, 指向 `mreq-tdd` 的 SKILL.md. 現在寫明是 `DESIGN.md`.
+- `mreq-tdd`: step 6 執行相關測試, 但 "Inside mreq-apply" 說執行相關測試的 task 是 step 7. 相關測試移到 step 7.
+- `mreq-govern`: "Then go to step 3" 接在 revert 的段落之後. 現在接在 batch loop 的第 9 步之後.
+- `mreq-how` 與 `mreq-graph` 的 `skeleton.html`: 註解指向 `WRITING.md`, 但標記與圖例的規則在 `MERMAID.md`.
+
+### Tests
+
+- `## The script` 中 8 個 skill 相同的兩段, 與 `## Language` 的共用句子, 現在由 `tests/test_skills.py` 檢查.
+- `check.mjs` 的 render 上限與兩份 `skeleton.html` 的 `LIMITS` 相同, 現在由 `tests/test_page.py` 檢查.
+
 ## 0.32.0
 
 ### Added

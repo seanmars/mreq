@@ -1,6 +1,6 @@
 ---
 name: mreq-apply
-description: Implement an mreq task document under .mreq/ one task at a time, checking off each task, keeping its Handoff section current, and following the document's schema (feature, issue, refactor, task). With --orch, or with the project's orch setting on, subagents implement and verify each phase. Use when the user wants to start, continue, or resume work tracked in .mreq/, or after mreq-define, mreq-grill or mreq-close hands a document over.
+description: Implement an mreq task document under .mreq/ one task at a time, checking off each task and keeping its Handoff section current. With --orch, or with the project's orch setting on, subagents implement and verify each phase. Use when the user wants to start, continue, or resume work tracked in .mreq/, or after mreq-define, mreq-grill or mreq-close hands a document over.
 argument-hint: "[<path>] [--orch|--no-orch]"
 ---
 
@@ -83,7 +83,7 @@ When the call is denied, give the user the command that runs it, for example `/m
    1. Re-read `## Goal` and `## Decisions`: the context may have been compressed since you read them.
    2. Implement the smallest change that does the task. Follow the design rules in `${CLAUDE_SKILL_DIR}/DESIGN.md` and the schema rules below. Read that file before your first task, and again when it is no longer in your context.
    3. Prove it works by running something: a test, the repro, or a command that would fail if you were wrong. Reading the code is not proof. When nothing you can run reaches the behavior, say so in the report.
-   4. Check the task off (`- [ ]` → `- [x]`), rewrite `## Handoff`, run `update <path>`; only then take the next task. Two check-offs always have a Handoff rewrite and an `update` between them. One task per edit: a task whose only work is running the tests still gets its own check-off. The Handoff says in a few lines what is done, what you verified and how, and the next task. Never move or remove items in `## Open` when you rewrite `## Handoff`. Keep any `Not run:` or `Baseline:` line already in `## Handoff` word for word, in step 4, step 5 and **Stopping**: `mreq-close` reports the first, and step 2 of a later run reads the second.
+   4. Check the task off (`- [ ]` → `- [x]`), rewrite `## Handoff`, run `update <path>`; only then take the next task. One task per edit: a task whose only work is running the tests still gets its own check-off. The Handoff says in a few lines what is done, what you verified and how, and the next task. Never move or remove items in `## Open` when you rewrite `## Handoff`. Keep any `Not run:` or `Baseline:` line already in `## Handoff` word for word, in step 4, step 5 and **Stopping**: `mreq-close` reports the first, and step 2 of a later run reads the second.
 
 5. **Finish.**
    When every task is checked off, run the related tests: the document's test command, or the one the project's README or agent instruction files give. Do not run it again when you ran it after the last change to the code. When the tests pass, run `update <path> --status done`. Tests that did not run have not passed: then do not set `done`. When none of them gives a test command, each task's own check is the proof: set `done`, and write in `## Handoff` that no test command was found. Write `## Handoff` as done, with how it was verified. Tell the user that `/mreq-close <path>`, with the absolute path filled in, finishes the work. `/mreq-close` is user-invoked: do not try to run it.
@@ -129,7 +129,7 @@ Delete the `Resume:` line when you check the task off. The step 2 stops before a
 
 ## Findings from mreq-close
 
-When the user or `mreq-close` hands you findings, add each one under `## Tasks` as a new unchecked task (when `## Tasks` has `### ` headings, under a new last heading that names the findings), and set the status back with `update <path> --status active`. Do both in step 2, before `progress`. Then run `progress`, show it as in step 3, and work them as in step 4.
+When the user or `mreq-close` hands you findings, add each one under `## Tasks` as a new unchecked task (when `## Tasks` has `### ` headings, under a new last heading that names the findings), and set the status back with `update <path> --status active`.
 
 ## Guardrails
 

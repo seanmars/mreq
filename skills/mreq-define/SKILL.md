@@ -36,8 +36,6 @@ Write every path with `/`, never with `\`, on Windows too: the script prints its
 - `new --schema <feature|issue|refactor|task> --slug <kebab-case> --title="<title>" --desc="<one sentence>"`: creates `.mreq/<yyyyMMdd-HHmmss>-<slug>.md` at the project root (the git root, or the current directory when there is no git repository), from the matching template.
 - `list [--open]`: every document's front matter and checkbox progress under `## Tasks`, most recently updated first. An item with `warning` or `error` is a file the script cannot trust: name it to the user.
 
-Never write the front matter dates yourself: the script owns them.
-
 ## When a tool call is denied
 
 Run every command on its own: no `cd`, `&&`, `||`, `;`, `|` or `$()`. When any command, Write, or Edit is denied, do not retry it another way: no other shell, no other path, no other form of the command. Show the user each denied command or path exactly as you ran it. In Claude Code, also give the user one allow rule for each, in the message: use the rule this file gives for it; otherwise, for a command, write the tool you ran it in and the exact command, with no `*`, for example `Bash(python -m unittest discover -s tests)`. Never merge two denied commands into one rule, and never suggest a rule broader than these. Other agents write their rules in other forms: give only the command or path. Then stop.
@@ -107,9 +105,7 @@ Two rules hold for every answer you suggest, every decision and every task, with
    Skip every question the request or the code already answers. A clear request goes straight to step 4.
    - Ask each decision as an option question (see "Asking the user"): your suggested answer first, with its reason in the description, then the real alternatives. When the decision does not block the document, add **Decide later** as the last option.
    - Pick your suggested answer by "Design rules": the simplest option that reaches the goal, built on what already exists. Offer a larger design only as an alternative, and say in its description what it adds that the request did not ask for.
-   - Ask for a typed answer only for a fact that only the user has, such as an exact repro or an error message. Then say so in the question, and still offer your best guess as an option when you have one.
    - Ask unrelated questions together. Hold a question that depends on an open one.
-   - Look up facts; ask for decisions (behavior, scope, trade-offs).
    - Ask what each answer implies that nobody said.
    - When the user defers a decision ("decide later"), that answers it: it stays open, and you do not ask again.
 
@@ -180,7 +176,7 @@ Two rules hold for every answer you suggest, every decision and every task, with
 
 Do this only when step 4 sent you here. Pressure-test the confirmed restatement in this conversation. Write no file, edit no code, and do not run `mreq-grill`: it needs a document.
 
-Read `${CLAUDE_SKILL_DIR}/GRILL.md` and follow it. The subject is the restatement. Report the four quadrants separately, in the order it gives. When this conversation already grilled this subject, follow its "A later round" section instead.
+Read `${CLAUDE_SKILL_DIR}/GRILL.md` and follow it. The subject is the restatement. When this conversation already grilled this subject, follow its "A later round" section instead.
 
 Then go back to step 4 and restate again, with what the grill changed: the claims that fell, the assumptions now explicit, the decisions made, and what is still open. Step 4 picks its options from the new restatement: when the grill left an **Open** item, or showed that the request is not simple, it offers the document set.
 

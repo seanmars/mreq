@@ -276,10 +276,12 @@ def check_file(path: str, status: str, hunks: list) -> list:
     return each_added("test-env-check", path, hunks, TEST_ENV)
 
 
-def is_this_script(root: Path, path: str) -> bool:
+def is_this_script(root: Path, path: str, own: bytes) -> bool:
     """This script holds the patterns it looks for, so a copy of it is no finding: an installed skill is not the work under check."""
     try:
-        return (root / path).read_bytes() == Path(__file__).read_bytes()
+        file = root / path
+        # The size first: only a file as long as this script is read in full.
+        return file.stat().st_size == len(own) and file.read_bytes() == own
     except OSError:
         return False
 
@@ -302,14 +304,16 @@ def check(root: Path, base: str | None) -> tuple:
     hunks = parse_patch(text(patch.stdout))
     status = parse_status(text(statuses.stdout))
     new = untracked(root)
+    changed = sorted(set(status) | set(hunks))
+    own = Path(__file__).read_bytes()
     findings = []
-    for path in sorted(set(status) | set(hunks)):
-        if not is_this_script(root, path):
+    for path in changed:
+        if not is_this_script(root, path, own):
             findings += check_file(path, status.get(path, "M"), hunks.get(path, []))
     for path in sorted(new):
-        if not is_this_script(root, path):
+        if not is_this_script(root, path, own):
             findings += check_file(path, "A", new[path])
-    summary = f"Checked {len(set(status) | set(hunks))} changed files against {label}, and {len(new)} untracked files."
+    summary = f"Checked {len(changed)} changed files against {label}, and {len(new)} untracked files."
     return findings, summary
 
 
@@ -329,7 +333,7 @@ def main(argv: list) -> int:
     run.add_argument("--base", help="the revision to compare with (default: HEAD)")
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
-    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True)
+    top = git(Path.cwd(), "rev-parse", "--show-toplevel")
     if top.returncode != 0:
         print(text(top.stderr).strip() or "not a git repository", file=sys.stderr)
         return 2

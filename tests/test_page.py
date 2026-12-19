@@ -1,5 +1,6 @@
 """page.py: mreq-how and mreq-graph each hold a copy, and run it with their own kind."""
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -136,6 +137,13 @@ class PageTest(unittest.TestCase):
             self.assertEqual(run.returncode, 2)
             self.assertIn("usage: page.py <how|graph>", run.stderr)
         self.assertFalse((self.root / ".mreq").exists())
+
+    def test_the_node_check_renders_with_the_pages_limits(self):
+        # With other limits the build passes a diagram that the page then refuses to draw.
+        checker = (ROOT / "shared" / "scripts" / "check.mjs").read_text(encoding="utf-8").replace("_", "")
+        for kind in ("how", "graph"):
+            skeleton = (ROOT / "skills" / f"mreq-{kind}" / "skeleton.html").read_text(encoding="utf-8")
+            self.assertIn(re.search(r"var LIMITS = \{ (.*?) \};", skeleton).group(1), checker, kind)
 
 
 if __name__ == "__main__":

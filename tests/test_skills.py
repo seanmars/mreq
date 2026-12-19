@@ -101,6 +101,27 @@ class SkillTextTest(unittest.TestCase):
             self.assertIn(RUN_RULE, text, name)
             self.assertTrue((SKILLS_DIR / f"mreq-{name}" / "scripts" / script).is_file(), name)
 
+    def test_the_script_boilerplate_is_word_for_word_the_same(self):
+        # Only the script's name and its commands differ from skill to skill.
+        blocks = (
+            r"`\$\{CLAUDE_SKILL_DIR\}` is the directory that holds this SKILL\.md\..*?run the same command again\.",
+            r"When `uv` fails before the script starts.*?follow \"When a tool call is denied\"\.",
+        )
+        for pattern in blocks:
+            copies = {name: re.search(pattern, section(skill_text(name), "## The script"), re.DOTALL).group(0) for name in SCRIPTS}
+            for name, copy in copies.items():
+                self.assertEqual(copy, copies["define"], f"mreq-{name}")
+
+    def test_the_language_rule_is_word_for_word_the_same(self):
+        # These three work on a document, so they also take the language from it.
+        copies = {name: section(skill_text(name), "## Language") for name in ("apply", "grill", "close")}
+        self.assertTrue(copies["apply"])
+        for name, copy in copies.items():
+            self.assertEqual(copy, copies["apply"], f"mreq-{name}")
+        rule = "Write and reply in the language the agent instruction files (`AGENTS.md`, `CLAUDE.md`, ...) set. When they set none, use the language the user writes in."
+        for name in ("apply", "grill", "close", "define", "how", "graph", "govern", "tdd", "testguard"):
+            self.assertIn(rule, section(skill_text(name), "## Language"), name)
+
     def test_mreq_govern_keeps_the_shared_sections(self):
         # mreq-govern runs no script, so SCRIPTS leaves it out; it still asks and meets denied calls the same way.
         for heading in SHARED_SECTIONS:

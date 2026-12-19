@@ -115,7 +115,6 @@ Run every command on its own: no `cd`, `&&`, `||`, `;`, `|` or `$()`. When any c
 - Never start the analysis before the user confirms your reading of the question (step 1), unless they asked to skip it.
 - Never write inside the project outside `.mreq/how/`: the page lives only there.
 - Run no command that writes a file or executes the project's code, other than `page.py`, and the one that opens the page when the user asks. Read-only search and read-only git commands (`log`, `blame`, `show`) are fine.
-- Do not run or import the project's code: read it. When behavior is unclear, say so under Open Questions.
 - Explain the code that runs, not what a doc describes; report the difference.
 - Without `--detail`, the page and the report hold no path, no `path:line`, no `<code class="ref">` and no code name the reader does not use themselves, but every claim on the page is still checked against the code.
-- Name the gaps: whatever you could not trace goes under Open Questions.
+- Name the gaps: what you could not trace, and behavior that is unclear from reading, goes under Open Questions.

@@ -92,18 +92,20 @@ When the call is denied, give the user the command that runs it, for example `/m
 
 4. **Act on the result.**
    - **All done, tests pass**: go to step 5.
-   - **Checks already run by mreq-apply** (step 3 skipped the test command and the task checks because the document is `done` and its Handoff says how it was verified): this alone asks nothing. When no other case in this list applies, go to step 5. Never call it a pass: name it in the report, with the verification the Handoff gives.
-   - **Tests already run by a task** (step 3 skipped the test command because a checked task ran it): this alone asks nothing. When no other case in this list applies, go to step 5. Never call it a pass: name it in the report with the task number.
+   - **Checks already run by mreq-apply** (step 3 skipped the test command and the task checks because the document is `done` and its Handoff says how it was verified): this alone asks nothing. Name it in the report, with the verification the Handoff gives.
+   - **Tests already run by a task** (step 3 skipped the test command because a checked task ran it): this alone asks nothing. Name it in the report with the task number.
    - **Failing tests**: name each failure, and ask once: **Fix now (mreq-apply)**, **Close anyway**, or **Stop**.
    - **Tests not run** (a command in step 3 was denied): give the user each command that did not run, exactly as you ran it, with one allow rule for each (see "When a tool call is denied"), and ask once: **Close anyway** or **Keep it**. Never count it as a pass.
-   - **Checks that cannot run now** (step 3 left out a check that needs the code as it was before a change): this alone asks nothing. When no other case in this list applies, go to step 5. Never call it a pass: name each check in the report, with the reason.
-   - **No test command found** (neither the document, the README nor the agent instruction files give one): this alone asks nothing. When no other case in this list applies, go to step 5. Never call it a pass: say in the report that no test command was found and none ran.
+   - **Checks that cannot run now** (step 3 left out a check that needs the code as it was before a change): this alone asks nothing. Name each check in the report, with the reason.
+   - **No test command found** (neither the document, the README nor the agent instruction files give one): this alone asks nothing. Say in the report that no test command was found and none ran.
    - **A finding** (partly done, done differently, missing): ask one question per finding. Quote the document's line, say what the code does, and offer **Accept the code** or **Fix the code**.
+
+   A case that alone asks nothing is never a pass. When no other case in this list applies, go to step 5.
 
    Ask every question this step needs together, the test questions first, up to 4 at a time; when there are more, ask the next ones after the user answers. A **Stop** or **Keep it** ends the questions: ask no more of them. Then act on all the answers, with the first rule that applies:
    1. Any **Stop** or **Keep it**: stop, and delete nothing. Give `/mreq-apply <path>` with each failure the user did not close anyway, each finding marked **Fix the code**, and each finding not yet asked. When there is none, only stop.
    2. Any **Fix now** or **Fix the code**: hand the document to `mreq-apply` with each failure (when the user picked **Fix now**) and each finding marked **Fix the code** (see "Handing over to mreq-apply").
-   3. Otherwise: go to step 5. Name in the report each failing test closed anyway, each command that did not run, and each accepted finding as an accepted departure.
+   3. Otherwise: go to step 5.
 
 5. **Delete the document.**
    Do this only after every step 4 question is answered.
@@ -112,7 +114,7 @@ When the call is denied, give the user the command that runs it, for example `/m
 
 6. **Report.**
    Always say what was deleted and what the check found. Then name each of these that applies:
-   - Each accepted departure.
+   - Each finding the user accepted.
    - Each unfinished task.
    - Each failing test closed anyway.
    - Each command that did not run.

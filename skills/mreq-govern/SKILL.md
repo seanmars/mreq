@@ -91,9 +91,9 @@ The files under `docs/architecture/` are the only progress record. The context c
    8. **Guard**: add an automated check that stops a regression, for example an import-boundary rule that bans the old module. Use the tools the project already has (lint rules, types, a test) before you add a new one. When no check fits, say why in the commit message.
    9. **Record**: update `TASKS.md` and `PROGRESS.md`, and add an ADR for a non-trivial decision. Commit the code and these files together.
 
-   When verification fails and you cannot find the fix with reasonable effort (at most 3 attempts), revert the batch. Discard only this batch's uncommitted changes on the dedicated branch: `git restore --staged --worktree -- <path>` for each changed file (quote `<path>` in double quotes when it contains spaces), and delete each file the batch created. Set the task to `reverted` with the reason, commit `TASKS.md`, and go to step 3.
-
    Then go to step 3. Do not ask the user whether to continue between batches.
+
+   When verification fails and you cannot find the fix with reasonable effort (at most 3 attempts), revert the batch. Discard only this batch's uncommitted changes on the dedicated branch: `git restore --staged --worktree -- <path>` for each changed file (quote `<path>` in double quotes when it contains spaces), and delete each file the batch created. Set the task to `reverted` with the reason, commit `TASKS.md`, and go to step 3.
 
 5. **Stop.**
    Stop when every high-value task in `TASKS.md` is `done` or `blocked`, or no improvement that remains is safe without human input. Then:

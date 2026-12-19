@@ -17,13 +17,13 @@ first. Without Node it still builds, and says the diagrams were not checked.
 import base64
 import hashlib
 import json
-import os
 import re
 import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
 from datetime import datetime
+from html import escape
 from pathlib import Path
 
 # The skill that holds this script holds every file it reads. mreq-how and mreq-graph each have a copy,
@@ -117,18 +117,10 @@ def show(path) -> str:
     return Path(path).as_posix()
 
 
-def escape_html(text: str) -> str:
-    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
-
-
 def is_inside(file: Path, directory: Path) -> bool:
-    # realpath expands Windows 8.3 names and links, so both sides compare as real locations.
-    f = os.path.normcase(os.path.realpath(file))
-    d = os.path.normcase(os.path.realpath(directory))
-    try:
-        return f != d and os.path.commonpath([f, d]) == d
-    except ValueError:
-        return False
+    # resolve expands Windows 8.3 names and links, so both sides compare as real locations.
+    f, d = Path(file).resolve(), Path(directory).resolve()
+    return f != d and f.is_relative_to(d)
 
 
 def unclosed(markup: str) -> str:
@@ -293,10 +285,10 @@ def script_hashes(html: str) -> str:
 
 def assemble(kind: Kind, skeleton: str, pele: str, header: dict, body: str) -> str:
     values = {
-        "{{LANG}}": escape_html(header.get("lang", "")),
-        "{{TITLE}}": escape_html(header.get("title", "")),
-        kind.subject_placeholder: escape_html(header.get(kind.subject, "")),
-        "{{META}}": escape_html(header.get("meta", "")),
+        "{{LANG}}": escape(header.get("lang", "")),
+        "{{TITLE}}": escape(header.get("title", "")),
+        kind.subject_placeholder: escape(header.get(kind.subject, "")),
+        "{{META}}": escape(header.get("meta", "")),
         "{{PELE}}": pele,
         "<!-- CONTENT -->": body,
     }

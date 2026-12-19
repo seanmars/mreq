@@ -88,5 +88,4 @@ Run every command on its own: no `cd`, `&&`, `||`, `;`, `|` or `$()`. When any c
 - Never draw before the user confirms your reading of the request (step 1), unless they asked to skip it.
 - Never write inside the project outside `.mreq/graph/`: the page lives only there.
 - Run no command that writes a file or executes the project's code, other than `page.py`, and the one that opens the page when the user asks. Read-only search and read-only git commands (`log`, `blame`, `show`) are fine.
-- Do not run or import the project's code: read it.
 - Draw only what the description or the sources say. Every assumption is on the page.

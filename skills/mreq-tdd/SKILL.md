@@ -34,8 +34,8 @@ Its "Failures that were there before" comes before step 3: the new test is a cha
 3. **Write the failing test.** Write the smallest test that would have caught the bug. Drive the code through its public interface, and take the expected value from the spec. Do not copy the current implementation into the test.
 4. **Run it before the fix.** It must fail, and for the bug's reason: the assertion on the wrong value, not an import error, a typo or a missing fixture. When it passes, or fails for another reason, correct the test or the reproduction first. Change no production code in this step.
 5. **Fix the cause.** Make the smallest change to the production code that gives the expected behavior. Keep the contracts of the code around it. Change no test in this step.
-6. **Run it after the fix.** The test passes. Then run the related tests.
-7. **Finish.** Do "Before you say done" of `mreq-testguard`, then report as "The report" gives.
+6. **Run it after the fix.** The test passes.
+7. **Finish.** Run the related tests. Then do "Before you say done" of `mreq-testguard`, and report as "The report" gives.
 
 ## When a test costs too much
 
