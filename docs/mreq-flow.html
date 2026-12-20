@@ -238,6 +238,9 @@ footer { color: var(--ink-faint); font-size: 16px; text-align: center; margin-to
     <li class="sub"><a href="#apply-stop"><span class="stamp sub" aria-hidden="true">止</span>停止與記錄</a></li>
     <li><a href="#close"><span class="stamp" aria-hidden="true">結</span>mreq-close</a></li>
     <li class="sub"><a href="#close-act"><span class="stamp sub" aria-hidden="true">決</span>處理結果與刪除</a></li>
+    <li><a href="#setting"><span class="stamp" aria-hidden="true">設</span>mreq-setting</a></li>
+    <li><a href="#tdd"><span class="stamp" aria-hidden="true">測</span>mreq-tdd</a></li>
+    <li><a href="#testguard"><span class="stamp" aria-hidden="true">守</span>mreq-testguard</a></li>
     <li><a href="#how"><span class="stamp" aria-hidden="true">解</span>mreq-how</a></li>
     <li><a href="#graph"><span class="stamp" aria-hidden="true">圖</span>mreq-graph</a></li>
     <li class="sub"><a href="#page-build"><span class="stamp sub" aria-hidden="true">頁</span>頁面與 build</a></li>
@@ -257,7 +260,7 @@ footer { color: var(--ink-faint); font-size: 16px; text-align: center; margin-to
 <header class="hero">
   <div class="seal">流程圖</div>
   <h1>mreq skill 流程圖</h1>
-  <p>mreq 的 11 個 skill 各自做什麼, 以及它們怎麼交接. 每一項說明都對照 <code>skills/</code> 底下的 <code>SKILL.md</code>, 它引用的檔案, 與 script. 每張圖都可以用圖上的 + 與 − 按鈕縮放, 放大後可以拖曳.</p>
+  <p>mreq 的 13 個 skill 各自做什麼, 以及它們怎麼交接 (<code>skills/</code> 裡另外附帶 <code>receiving-code-review</code>, 它不屬於 mreq 流程). 每一項說明都對照 <code>skills/</code> 底下的 <code>SKILL.md</code>, 它引用的檔案, 與 script. 每張圖都可以用圖上的 + 與 − 按鈕縮放, 放大後可以拖曳.</p>
 </header>
 
 <!-- ============================== 0 ============================== -->
@@ -297,6 +300,7 @@ footer { color: var(--ink-faint); font-size: 16px; text-align: center; margin-to
     <tr><td><code>mreq-testguard</code></td><td>寫測試或測試失敗時, 禁止為了綠燈而刪除, 跳過或弱化測試. 不使用任務文件</td><td>完成前的 <code>testguard.py check</code> 結果, 與每個 finding 的理由</td><td>只有工作本身修改的程式碼與測試. 不寫 <code>.mreq/</code></td></tr>
     <tr><td><code>mreq-govern</code></td><td>長時間自主重構整個 codebase, 降低架構的 entropy. 不使用任務文件</td><td>架構紀錄, 以及專用 branch 上一個 batch 一個的 commit</td><td>程式碼與 <code>docs/architecture/</code>, 都在 <code>refactor/architecture-governance</code> branch. 不寫 <code>.mreq/</code></td></tr>
   </table>
+  <p><code>skills/</code> 裡還有一個附帶的第三方 skill: <code>receiving-code-review</code> (來自 <a href="https://github.com/obra/superpowers">obra/superpowers</a>, MIT). 收到 code review 意見時, 先對照 codebase 驗證每一項, 再逐項實作與測試. 它不屬於 mreq 流程, 不讀寫 <code>.mreq/</code>.</p>
   <figure class="diagram">
     <script type="text/x-mermaid">
 flowchart TD
@@ -329,8 +333,8 @@ flowchart TD
   DOC -- "撰寫後實作<br>(一般需求時推薦)" --> APPLY["mreq-apply<br>逐項實作 Tasks"]:::skill
   GRILL -- "寫回後實作<br>(推薦)" --> APPLY
   GRILL -- "寫回後停止" --> LATER
-  APPLY -- "文件未確認或<br>只有 template:<br>選擇先 grill" --> GRILL
-  APPLY -- "task 全部完成<br>測試通過" --> DONE[("status: done")]:::doc
+  APPLY -- "文件有 Unconfirmed:<br>選擇先 grill" --> GRILL
+  APPLY -- "task 全部完成<br>或沒有測試指令:<br>設為 done" --> DONE[("status: done")]:::doc
   DONE --> COMMIT["使用者 commit<br>(要保留文件內容時)"]:::user
   COMMIT --> CLOSE["/mreq-close<br>核對程式碼與文件"]:::skill
   CLOSE --> R{"核對結果與<br>使用者的選擇"}
@@ -372,6 +376,8 @@ flowchart TD
   APPLY["mreq-apply"]:::skill
   CLOSE["mreq-close"]:::skill
   HOW["mreq-how"]:::skill
+  TDD["mreq-tdd"]:::skill
+  TG["mreq-testguard"]:::skill
   TERMS -. "回覆的最後一行:<br>/mreq-pro" .-> PRO
   TERMS -. "回覆的最後一行:<br>/mreq-define" .-> DEF
   PRO -. "回覆的最後一行:<br>/mreq-define" .-> DEF
@@ -379,13 +385,15 @@ flowchart TD
   DEF -- "Continue it,<br>撰寫後實作,<br>補寫文件後接續" --> APPLY
   DEF -. "不寫文件的流程<br>中途停止:<br>/mreq-apply path" .-> APPLY
   GRILL -- "寫回後實作" --> APPLY
-  APPLY -- "Grill it,<br>Grill first" --> GRILL
+  APPLY -- "Grill first" --> GRILL
+  APPLY -- "修 bug 的 task:<br>讀 SKILL.md" --> TDD
+  TDD -- "載入測試規則" --> TG
   CLOSE -- "Continue, Fix now,<br>Fix the code" --> APPLY
   CLOSE -. "Stop 或 Keep it,<br>有要修的項目:<br>/mreq-apply path" .-> APPLY
   DEF -. "Explain it:<br>/mreq-how 問題" .-> HOW
   APPLY -. "完成:<br>/mreq-close path" .-> CLOSE
   GRILL -. "沒有文件, 或<br>New document:<br>/mreq-define" .-> DEF
-  APPLY -. "沒有文件, 或<br>template 文件選 Stop:<br>/mreq-define" .-> DEF
+  APPLY -. "沒有文件, 或<br>只有 template:<br>/mreq-define" .-> DEF
     </script>
     <figcaption>實線: 自動接續. 虛線: 只給出或建議指令, 由使用者執行. 同一對 skill 之間可以兩種都有. 完整的條件見下表</figcaption>
   </figure>
@@ -401,9 +409,11 @@ flowchart TD
     <tr><td>mreq-define</td><td>mreq-apply</td><td>不寫文件的流程中途停止</td><td>先補寫文件, 再給出 <code>/mreq-apply &lt;path&gt;</code></td></tr>
     <tr><td>mreq-grill</td><td>mreq-apply</td><td>Step 4 選 "寫回後實作"</td><td>自動接續</td></tr>
     <tr><td>mreq-grill</td><td>mreq-define</td><td>沒有開啟中的文件; <code>done</code> 文件選 <code>New document</code></td><td>建議 <code>/mreq-define</code>, 停止</td></tr>
-    <tr><td>mreq-apply</td><td>mreq-grill</td><td>文件只有 template 的提示, 選 <code>Grill it</code>; 文件有 <code>Unconfirmed:</code>, 選 <code>Grill first</code></td><td>自動接續. 交接後 <code>mreq-apply</code> 不再做任何事</td></tr>
+    <tr><td>mreq-apply</td><td>mreq-grill</td><td>文件有 <code>Unconfirmed:</code>, 選 <code>Grill first</code></td><td>自動接續. 交接後 <code>mreq-apply</code> 不再做任何事</td></tr>
+    <tr><td>mreq-apply</td><td>mreq-tdd</td><td>第一個修 bug 的 task 之前 (<code>issue</code> 文件的每個 task, 或其他 schema 中修 bug 的 task)</td><td>在每一種 agent 都直接讀取 <code>mreq-tdd/SKILL.md</code> (包括 implementer subagent). 沒安裝時告知一次 (implementer 寫在 <code>Commands</code>), 繼續執行</td></tr>
+    <tr><td>mreq-tdd</td><td>mreq-testguard</td><td>Step 1 之前</td><td>有 skill tool 時用 skill tool 載入, 沒有時讀 <code>../mreq-testguard/SKILL.md</code>. 沒安裝或被拒絕時, 依自己的 Guardrails 繼續並回報</td></tr>
     <tr><td>mreq-apply</td><td>mreq-close</td><td>task 全部完成並設為 <code>done</code>; 或文件已經是 <code>done</code>, task 全部勾選, 而且沒有 findings</td><td>給出 <code>/mreq-close &lt;path&gt;</code>, 不自己執行</td></tr>
-    <tr><td>mreq-apply</td><td>mreq-define</td><td>沒有開啟中的文件; template 文件選 <code>Stop</code></td><td>說明 <code>/mreq-define &lt;request&gt;</code> 可以開始新工作, 停止</td></tr>
+    <tr><td>mreq-apply</td><td>mreq-define</td><td>沒有開啟中的文件; 文件只有 template 的提示 (直接停止, 不詢問)</td><td>說明 <code>/mreq-define &lt;request&gt;</code> 可以開始新工作, 停止</td></tr>
     <tr><td>mreq-close</td><td>mreq-apply</td><td>未勾選的 task 選 <code>Continue</code>; 選了 <code>Fix now</code> 或 <code>Fix the code</code></td><td>自動接續. 參數是文件的絕對路徑, 加上每個 finding 或 failure 各一行. <code>Continue</code> 不帶 findings. 交接後不刪除文件</td></tr>
     <tr><td>mreq-close</td><td>mreq-apply</td><td>選了 <code>Stop</code> 或 <code>Keep it</code>, 而且有要修的項目</td><td>給出 <code>/mreq-apply &lt;path&gt;</code> 與要修的項目, 停止</td></tr>
   </table>
@@ -418,10 +428,10 @@ flowchart TD
   D -- "Unknown skill,<br>Did you mean ..." --> E["用它指出的名稱<br>再呼叫一次, 只一次"]:::skill
   E --> RUN
   D -- "成功" --> RUN(["目標 skill 接手<br>帶著步驟給的參數"])
-  B -- "沒有 (Codex,<br>Grok, Antigravity)" --> F["完整讀取<br>../mreq-apply/SKILL.md<br>從第一步照做"]:::doc
+  B -- "沒有 (Codex,<br>Grok, Antigravity)" --> F["完整讀取目標 SKILL.md<br>(skill 清單有路徑時直接用,<br>否則 ../mreq-apply/SKILL.md)<br>從第一步照做"]:::doc
   F -- "檔案存在" --> RUN
   D -- "被拒絕" --> DEN(["給出指令與 allow rule<br>例: Skill(mreq:mreq-apply)<br>停止"]):::stop
-  D -- "不認得這個 skill,<br>也沒有指出其他名稱" --> MISS(["告知要安裝<br>哪一個 skill, 停止"]):::stop
+  D -- "不認得這個 skill,<br>也沒有指出其他名稱" --> MISS(["告知要安裝<br>哪一個 skill, 停止<br>(步驟有另外指定時除外)"]):::stop
   F -- "檔案不存在" --> MISS
     </script>
     <figcaption>四個會交接的 skill (define, grill, apply, close) 用同一段 "Running another mreq skill". 這一段只定義一次其他 skill 的檔案路徑 (<code>../&lt;name&gt;/SKILL.md</code>), 步驟只寫 skill 的名稱. 測試檢查這四份內容一字不差</figcaption>
@@ -536,9 +546,11 @@ stateDiagram-v2
     <tr><td><code>mreq-terms</code></td><td><code>[&lt;prompt&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
     <tr><td><code>mreq-deepdefine</code></td><td><code>[&lt;request&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
     <tr><td><code>mreq-govern</code></td><td><code>[&lt;path or area&gt;]</code></td><td>可以</td><td>不行</td><td><code>disable-model-invocation: true</code></td></tr>
+    <tr><td><code>mreq-tdd</code></td><td><code>[&lt;bug&gt;]</code></td><td>可以</td><td>不行 (可由 <code>mreq-apply</code> 讀檔)</td><td><code>disable-model-invocation: true</code></td></tr>
+    <tr><td><code>mreq-testguard</code></td><td>無</td><td>可以</td><td>可以</td><td>沒有限制</td></tr>
   </table>
   <p>「誰能呼叫」由各 agent 自己的設定控制. Claude Code, Grok 與 Antigravity 讀 <code>SKILL.md</code> 的 <code>disable-model-invocation</code>. Codex 不讀它, 改讀 <code>agents/openai.yaml</code> 的 <code>allow_implicit_invocation: false</code>; 每個「只有使用者能呼叫」的 skill 都有這個檔案. 其他 agent 可能兩者都不讀.</p>
-  <p>所以 <code>mreq-define</code>, <code>mreq-close</code>, <code>mreq-setting</code>, <code>mreq-how</code>, <code>mreq-graph</code>, <code>mreq-deepdefine</code> 與 <code>mreq-govern</code> 都在開頭寫明: agent 自己讀到這個檔案時, 停下來, 請使用者輸入指令. <code>mreq-define</code> 的這一段有一個例外: 由 <code>mreq-deepdefine</code> 接續時不停止, 因為使用者已經輸入了那個 skill. 使用者輸入 <code>/mreq-close</code> (任何前綴都算), 或直接點名, 都算. <code>mreq-pro</code> 與 <code>mreq-terms</code> 沒有這一段: 它們只在 description 寫明, 例: "Use only when the user invokes it: /mreq-pro.".</p>
+  <p>所以 <code>mreq-define</code>, <code>mreq-close</code>, <code>mreq-setting</code>, <code>mreq-how</code>, <code>mreq-graph</code>, <code>mreq-deepdefine</code>, <code>mreq-govern</code> 與 <code>mreq-tdd</code> 都在開頭寫明: agent 自己讀到這個檔案時, 停下來, 請使用者輸入指令. <code>mreq-define</code> 的例外是由 <code>mreq-deepdefine</code> 接續時不停止; <code>mreq-tdd</code> 的例外是由 <code>mreq-apply</code> 與它的 implementer 讀檔時不停止. 使用者輸入 <code>/mreq-close</code> (任何前綴都算), 或直接點名, 都算. <code>mreq-pro</code> 與 <code>mreq-terms</code> 沒有這一段: 它們只在 description 寫明, 例: "Use only when the user invokes it: /mreq-pro.".</p>
 
   <h3>任務文件的 skill 與 mreq.py</h3>
   <figure class="diagram">
@@ -597,9 +609,10 @@ flowchart TD
     <tr><td><code>scripts/check.mjs</code></td><td>在 Node 裡用 Pele 繪製每張圖, 讓 build 看到瀏覽器會顯示的錯誤</td><td>how, graph</td></tr>
     <tr><td><code>vendor/pele.global.js</code>, <code>vendor/pele.LICENSE</code></td><td><a href="https://pele.run/">Pele</a>, 繪製 Mermaid 圖, 與它的授權. <code>page.py build</code> 把 bundle 內嵌在每個頁面</td><td>how, graph</td></tr>
     <tr><td><code>MERMAID.md</code></td><td>圖的寫法: figure 的格式, 大小, 顏色, Mermaid 規則, 圖例</td><td>how, graph</td></tr>
+    <tr><td><code>scripts/testguard.py</code></td><td>檢查 git diff 與 untracked 檔案裡可能為了綠燈而作弊的修改</td><td>testguard</td></tr>
   </table>
   <p>這些檔案的來源在 repository 的 <code>shared/</code>. <code>tools/sync.py</code> 把它們複製到各 skill; <code>tests/test_sync.py</code> 檢查每份複本和來源相同. 所以只修改 <code>shared/</code> 的檔案, 不修改複本.</p>
-  <p>只有一個 skill 使用的檔案: <code>mreq-define/EXPLORER.md</code>, <code>templates/</code> (每種 schema 一份 template, <code>mreq.py new</code> 讀取); <code>mreq-how/EXPLORER.md</code>, <code>WRITING.md</code>, <code>skeleton.html</code>; <code>mreq-graph/WRITING.md</code>, <code>skeleton.html</code>; <code>mreq-apply/ORCHESTRATOR.md</code> (orchestrate 模式的迴圈, 由主 agent 讀取), <code>IMPLEMENTER.md</code>, <code>VERIFIER.md</code> (兩份 brief, 由 subagent 讀取). 兩個 <code>EXPLORER.md</code>, 兩個 <code>WRITING.md</code> 與兩個 <code>skeleton.html</code> 的內容各不相同.</p>
+  <p>只有一個 skill 使用的檔案: <code>mreq-define/EXPLORER.md</code>, <code>templates/</code> (每種 schema 一份 template, <code>mreq.py new</code> 讀取); <code>mreq-how/EXPLORER.md</code>, <code>WRITING.md</code>, <code>skeleton.html</code>; <code>mreq-graph/WRITING.md</code>, <code>skeleton.html</code>; <code>mreq-apply/DESIGN.md</code> (兩條設計準則, 由 <code>mreq-apply</code> 與 implementer 讀取), <code>ORCHESTRATOR.md</code> (orchestrate 模式的迴圈, 由主 agent 讀取), <code>IMPLEMENTER.md</code>, <code>VERIFIER.md</code> (兩份 brief, 由 subagent 讀取). 兩個 <code>EXPLORER.md</code>, 兩個 <code>WRITING.md</code> 與兩個 <code>skeleton.html</code> 的內容各不相同.</p>
 
   <h3>mreq.py 指令</h3>
   <table class="cmd">
@@ -667,9 +680,10 @@ flowchart TD
     <li>git root 不是 agent 的啟動目錄時, 文件會寫到 <code>&lt;git root&gt;/.mreq/</code>, agent 之後讀不到也改不了它. 所以在第一則回覆, 任何 <code>new</code> 之前就說明, 請使用者從 git root 啟動 agent, 然後停止.</li>
     <li>已有開啟中的文件涵蓋需求時, 問題裡寫出文件的標題與絕對路徑. 選 <code>Continue it</code> 後, <code>mreq-define</code> 不再做任何事.</li>
     <li>README 與 agent 指示檔 (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, ...) 從 git root 讀取.</li>
-    <li>程式碼能回答的事, 不問使用者. 程式碼不能決定的決策, 留到 Step 3 問.</li>
+    <li>讀程式碼時也找出可以沿用的既有東西 (見下方 "Design rules"). 程式碼能回答的事, 不問使用者. 程式碼不能決定的決策, 留到 Step 3 問.</li>
     <li>記住需求的大小: Step 4 用它決定提供哪一組選項.</li>
   </ul>
+  <div class="callout"><strong>Design rules:</strong> 每個推薦的答案, 決策與 task (寫文件與不寫文件都適用) 都要遵守兩條準則: (1) <strong>Don't overdesign</strong> — 只為使用者確認的 Goal 設計, 不加沒有人提出的選項, 設定, 層或 abstraction. (2) <strong>Don't reinvent the wheel</strong> — 建議新東西前, 依序找專案程式碼, 既有 dependency, 標準函式庫或平台. 修改既有程式碼或新增 dependency 都是使用者的決定, 在 Step 3 詢問. 仍然建議重寫時, 理由寫進 Decided.</div>
   <table>
     <tr><th>大小</th><th>條件</th><th>做法</th></tr>
     <tr><td>Simple</td><td>一個模組, 一個函式, 一個檔案</td><td>自己讀它碰到的程式碼與測試</td></tr>
@@ -690,6 +704,7 @@ flowchart TD
   <ul>
     <li>跳過需求或程式碼已經回答的問題. 需求清楚時, 直接到 Step 4.</li>
     <li>每個決策都用選項問: 建議答案排第一, 理由寫在說明, 再列真正的替代方案. 不阻擋文件的決策, 最後加 <code>Decide later</code>.</li>
+    <li>建議答案遵守 Design rules: 選能達成 Goal, 而且沿用既有東西的最簡單方案. 較大的設計只列為替代方案, 並在說明寫明它多了什麼需求沒要求的部分.</li>
     <li>只有使用者才知道的事實 (精確的 repro, 錯誤訊息) 才請使用者輸入, 並在問題裡說明; 有猜測時仍列為選項.</li>
     <li>事實自己查. 只問決策: 行為, 範圍, 取捨.</li>
     <li>互不相關的問題一起問. 依賴未決問題的題目, 先保留.</li>
@@ -724,7 +739,7 @@ flowchart TD
   <table>
     <tr><th>回覆的內容</th><th>mreq-define 的用法</th><th>步驟</th></tr>
     <tr><td>新 prompt (code block)</td><td>就是需求. 方法, 工具與 pass/fail 條件在重述時保留原文. 四題不重新回答.</td><td>Step 4</td></tr>
-    <tr><td>(回覆沒有讀程式碼)</td><td>照常讀程式碼. 程式碼可能與回覆矛盾: 這時以程式碼為準, 並在重述時說明差異.</td><td>Step 1</td></tr>
+    <tr><td>(<code>mreq-pro</code> 不一定讀過程式碼)</td><td>照常讀程式碼. 程式碼可能與回覆矛盾: 這時以程式碼為準, 並在重述時說明差異.</td><td>Step 1</td></tr>
     <tr><td>留給使用者的問題</td><td>逐一詢問. 對話裡已經回答的不問.</td><td>Step 3</td></tr>
     <tr><td>要用 prototype 決定的選擇</td><td>不問使用者: 由實驗決定, 不是使用者. 寫進 Decided. 每個選擇是一個 task, 排在依賴它的 task 之前; 它的檢查方式是實驗顯示的結果.</td><td>Step 3, Step 4, tasks</td></tr>
     <tr><td>crux 的做法, 原始資料, 方法與工具</td><td>寫進 Decided, 各附回覆給的理由.</td><td>Step 4</td></tr>
@@ -817,7 +832,7 @@ flowchart TD
   <ul>
     <li>先執行 <code>new</code>, 再只用 Edit 逐節改 body. 不重寫整個檔案, 不碰 front matter: 它由 script 管理.</li>
     <li>每個 <code>&lt;!-- --&gt;</code> 提示換成內容; 章節不適用時刪除提示. <code>##</code> 標題保持原樣: 其他 mreq skill 依標題找章節.</li>
-    <li><code>## Tasks</code> 寫成小步驟, 每步附檢查方式. issue 與 refactor 保留 template 的固定步驟.</li>
+    <li><code>## Tasks</code> 寫成小步驟, 每步附檢查方式. issue 與 refactor 保留 template 的固定步驟. 遵守 Design rules: 不寫 Goal 與 Decided 不需要的 task, 並在每個 task 寫出它沿用的東西 (<code>path:line</code>, dependency 或函式), 因為 <code>mreq-apply</code> 只讀文件.</li>
     <li>task 可以分成能各自檢查, 而且每個階段結束時程式碼都能運作的階段時, 分成 phase: 每個階段的 task 放在 <code>### &lt;phase 名稱&gt;</code> 標題底下, task 編號跨 phase 連續. <code>mreq-apply --orch</code> 一次實作並驗證一個 phase. 4 個 task 以下, 或沒有這種階段時, 不寫標題; refactor 與 issue 是例外.</li>
     <li>refactor 與 issue 一律保留 template 的兩個標題, 並用文件的語言命名. 第一個標題底下只放 "對照修改之前的程式碼來證明" 的 task: refactor 是 pin task, issue 是重現 bug 與確認 root cause 的 task. 修改程式碼的 task 在第二個標題或之後的標題底下. pin 或重現要在修改程式碼之前執行才能證明事情; 而 <code>mreq-apply --orch</code> 在一個 phase 的 task 全部完成後才驗證.</li>
     <li><code>## Handoff</code> 寫: 尚未開始, 第一個要做的 task. 跳過確認時, 加一行 <code>Unconfirmed: the user did not confirm a restatement; check ## Assumptions and ## Decisions with the user first.</code></li>
@@ -833,7 +848,7 @@ flowchart TD
     <script type="text/x-mermaid">
 flowchart TD
   S(["Step 4:<br>直接實作, 不寫文件"]):::user --> W1["用一則訊息列出 tasks<br>每步附檢查方式"]
-  W1 --> W2["取下一個 task<br>做最小的改動<br>遵守 schema 規則"]
+  W1 --> W2["取下一個 task<br>做最小的改動<br>遵守設計準則與 schema 規則"]
   W2 --> W3["執行測試, repro<br>或指令來證明"]:::script
   W3 --> W4{"還有 task?"}
   W4 -- 是 --> W2
@@ -854,7 +869,7 @@ flowchart TD
     <div>
       <h3>實作與回報</h3>
       <ul>
-        <li>一次一個 task, 做能完成它的最小改動. 執行測試, repro, 或錯了會失敗的指令來證明. 只讀程式碼不算證明.</li>
+        <li>一次一個 task, 做能完成它的最小改動, 並遵守 Design rules 與 schema 規則. 執行測試, repro, 或錯了會失敗的指令來證明. 只讀程式碼不算證明.</li>
         <li>沒有可以執行的東西能觸及這個行為時, 在報告中說明.</li>
         <li>回報 Goal 與每個 Decided: done, partly done, done differently 或 missing, 附 <code>path:line</code>.</li>
         <li>回報執行了什麼與結果. 沒執行的測試不算通過: 要說明.</li>
@@ -918,8 +933,8 @@ sequenceDiagram
     <tr><th>項目</th><th>mreq-define</th><th>mreq-how</th></tr>
     <tr><td>角度的例子</td><td>需求碰到的程式碼與呼叫者; 測試與執行方式; bug 的症狀經過的程式碼的歷史</td><td>進入點與接線; 核心資料流; 保存與狀態; 錯誤路徑</td></tr>
     <tr><td>prompt 另外放</td><td>無</td><td><code>--detail</code> 時加一行 <code>Reader: detail</code></td></tr>
-    <tr><td>explorer 的限制</td><td>只讀與搜尋, 不改任何東西, 不執行專案程式碼. 可以用唯讀的 git 指令 (<code>log</code>, <code>blame</code>, <code>show</code>)</td><td>只讀與搜尋, 不改任何東西, 不執行專案程式碼</td></tr>
-    <tr><td>報告章節</td><td>Facts, Touchpoints, Tests, Constraints, Decisions the code cannot settle, Files read, Open questions</td><td>Components, Flow, State, Boundaries, Non-obvious things, Reader names (有 <code>Reader: detail</code> 時不回報), Files read, Open questions</td></tr>
+    <tr><td>explorer 的限制</td><td>只讀與搜尋, 不改任何東西, 不執行專案程式碼. 可以用唯讀的 git 指令 (<code>log</code>, <code>blame</code>, <code>show</code>)</td><td>只讀與搜尋, 不改任何東西, 不執行專案程式碼. 可以用唯讀的 git 指令 (<code>log</code>, <code>blame</code>, <code>show</code>)</td></tr>
+    <tr><td>報告章節</td><td>Facts, Touchpoints, Reuse, Tests, Constraints, Decisions the code cannot settle, Files read, Open questions</td><td>Components, Flow, State, Boundaries, Non-obvious things, Reader names (有 <code>Reader: detail</code> 時不回報), Files read, Open questions</td></tr>
   </table>
   <p>整合時合併重複的內容. 兩份報告矛盾時, 主 agent 自己讀程式碼判斷, 不從兩種說法挑一個.</p>
 </section>
@@ -1077,12 +1092,10 @@ flowchart TD
   FB --> SP
   FD -- 否 --> SP["mreq.py progress<br>原樣顯示輸出<br>Status 行給出 status"]:::script
   SP --> T1{"只有 template<br>的提示?"}
-  T1 -- 是 --> T1a{"問一次"}:::user
-  T1a -- "Grill it" --> GR["mreq-grill"]:::skill
-  T1a -- "Stop" --> X1(["說明: /mreq-define<br>開始新文件, 停止"]):::stop
+  T1 -- 是 --> X1(["說明: /mreq-define<br>開始新文件, 不詢問<br>停止"]):::stop
   T1 -- 否 --> T2{"Handoff 有<br>Unconfirmed: ?"}
   T2 -- 是 --> T3{"顯示 Assumptions<br>問一次"}:::user
-  T3 -- "Grill first" --> GR
+  T3 -- "Grill first" --> GR["mreq-grill"]:::skill
   T3 -- "Go on" --> DN
   T2 -- 否 --> DN{"done, task 全部勾選<br>而且沒有 findings?"}
   DN -- 是 --> XD(["說明已完成<br>給出 /mreq-close #lt;path#gt;<br>停止"]):::stop
@@ -1091,9 +1104,11 @@ flowchart TD
   T4 -- 否 --> C1
   T5 --> C1["讀文件引用的程式碼"]
   C1 --> C2["git status<br>git diff"]:::script
-  C2 --> C3{"有 Handoff<br>沒提到的變更?"}
-  C3 -- 是 --> C4["上次中途停下:<br>以程式碼為準接續"]
-  C3 -- 否 --> NX
+  C2 --> C3{"還沒開始?"}
+  C3 -- "是, 有既有變更" --> C3a["在 Handoff 寫一行:<br>Baseline: path, ..."]:::doc
+  C3 -- "否: 有 Handoff 與<br>Baseline 都沒提到的變更" --> C4["上次中途停下:<br>以程式碼為準接續"]
+  C3 -- "否: 無未記錄變更" --> NX
+  C3a --> NX
   C4 --> NX(["Step 4: Task 迴圈<br>(見下一節)"])
     </script>
     <figcaption>Step 1 到 Step 3: 選文件, 讀文件, 顯示進度. template 文件, Unconfirmed 與已完成這三種停止都在任何 update 之前</figcaption>
@@ -1107,8 +1122,8 @@ flowchart TD
     <li>進度每次執行 skill 只顯示一次. 之後繼續工作的回合 (使用者回答問題, 或同意一個修改) 不再執行 <code>progress</code>.</li>
     <li><code>Go on</code>: 下一次改寫 <code>## Handoff</code> 時, 拿掉 <code>Unconfirmed:</code> 行.</li>
     <li>把文件交給 <code>mreq-grill</code> 之後, <code>mreq-apply</code> 不再做任何事.</li>
-    <li><code>git status</code> 與 <code>git diff</code> 各自單獨執行, 不加 <code>-C</code>, 並和 <code>## Handoff</code> 比較.</li>
-    <li>收到 findings 時 (來自使用者或 <code>mreq-close</code>): 每個 finding 加成 <code>## Tasks</code> 的新 task, 設回 <code>active</code>, 顯示進度, 然後依 Step 4 處理. <code>## Tasks</code> 有 <code>### </code> 標題時, 新 task 放在最後一個新標題底下, 標題說明它們是 findings.</li>
+    <li><code>git status</code> 與 <code>git diff</code> 各自單獨執行, 不加 <code>-C</code>, 並和 <code>## Handoff</code> 比較. 工作還沒開始 (沒有勾選任何 task, Handoff 也沒寫已完成的工作) 時, <code>git status</code> 顯示的既有變更寫進 Handoff: <code>Baseline: &lt;path&gt;, ...</code>. 之後若出現 Handoff 與 <code>Baseline:</code> 都沒提到的變更, 代表上次中途停下.</li>
+    <li>收到 findings 時 (來自使用者或 <code>mreq-close</code>): 每個 finding 加成 <code>## Tasks</code> 的新 task, 設回 <code>active</code>, 然後才執行 <code>progress</code> 顯示進度, 再依 Step 4 處理. <code>## Tasks</code> 有 <code>### </code> 標題時, 新 task 放在最後一個新標題底下, 標題說明它們是 findings.</li>
   </ul>
 </section>
 
@@ -1123,7 +1138,7 @@ flowchart TD
   B -- 是 --> B1["對照程式碼確認<br>Resume 說已完成的部分"]
   B -- 否 --> C
   B1 --> C["重讀 Goal 與 Decisions<br>(context 可能已被壓縮)"]:::doc
-  C --> D["做最小的改動<br>遵守 schema 規則"]
+  C --> D["做最小的改動<br>遵守 DESIGN.md 與 schema 規則<br>(修 bug 前先讀 mreq-tdd)"]
   D --> E["執行東西證明它可行:<br>測試, repro,<br>或錯了會失敗的指令"]:::script
   E --> E1{"需要停下?"}
   E1 -- 是 --> STOP(["停止與記錄<br>(見 '停止與記錄')"]):::stop
@@ -1131,17 +1146,20 @@ flowchart TD
   F --> G["改寫 Handoff:<br>完成什麼, 如何驗證,<br>下一個 task"]:::doc
   G --> H["mreq.py update"]:::script
   H --> A
-  A -- 否 --> F1{"相關測試有執行<br>而且通過?"}
-  F1 -- 否 --> X3(["不設 done"]):::stop
-  F1 -- 是 --> F2["update --status done<br>Handoff 寫完成<br>與驗證方式"]:::script
+  A -- 否 --> F1{"相關測試指令"}
+  F1 -- "有指令, 未執行或失敗" --> X3(["不設 done"]):::stop
+  F1 -- "通過, 或專案<br>沒有測試指令" --> F2["update --status done<br>Handoff 寫完成<br>與驗證方式"]:::script
   F2 --> F3(["給出 /mreq-close #lt;path#gt;<br>不自己執行"]):::stop
     </script>
     <figcaption>Step 4 到 Step 5. 只讀程式碼不算證明; 沒執行的測試不算通過</figcaption>
   </figure>
   <ul>
+    <li>修 bug 的 task (<code>issue</code> 文件的每個 task, 或其他 schema 中修 bug 的 task, 例: <code>mreq-close</code> 的 finding): 在第一個這種 task 之前, 讀 <code>mreq-tdd/SKILL.md</code> 全文, 並與 schema 規則一起遵守. <code>mreq-tdd</code> 只有使用者能用 skill tool 啟動, 所以每一種 agent 都用讀檔案的方式. 沒安裝時不停止: 告知使用者一次, 依 schema 規則與 Guardrails 繼續.</li>
+    <li>第一個 task 之前 (以及之後不再於 context 時), 讀 <code>DESIGN.md</code> 並遵守兩條設計準則: <strong>Don't overdesign</strong> (只寫 task 需要的程式碼) 與 <strong>Don't reinvent the wheel</strong> (依序找 task 指名的東西, 專案程式碼, 既有 dependency, 標準函式庫或平台; 新增文件未列出的 dependency 屬於超出範圍, 要先停下詢問).</li>
     <li><code>## Tasks</code> 裡的 <code>### </code> 標題是 phase 的名稱. 在這個迴圈裡, 它只把 task 分組, 不改變任何步驟.</li>
-    <li>Handoff 用幾行寫: 完成什麼, 驗證了什麼與方式, 下一個 task. 改寫 Handoff 時, 不移動也不刪除 <code>## Open</code> 的項目. 既有的 <code>Not run:</code> 行在 Step 4, Step 5 與停止時都原文保留: <code>mreq-close</code> 會把它放進報告.</li>
+    <li>Handoff 用幾行寫: 完成什麼, 驗證了什麼與方式, 下一個 task. 改寫 Handoff 時, 不移動也不刪除 <code>## Open</code> 的項目. 既有的 <code>Not run:</code> 與 <code>Baseline:</code> 行在 Step 4, Step 5 與停止時都原文保留: <code>mreq-close</code> 會把前者放進報告, 下一次執行的 Step 2 會讀後者.</li>
     <li>沒有可以執行的東西能觸及這個行為時, 在報告中說明.</li>
+    <li>Step 5 的測試指令來自文件; 文件沒有時, 來自 README 或 agent 指示檔. 最後一次改程式碼之後已經跑過時不重跑. 三個地方都沒有測試指令時, 每個 task 自己的檢查就是證明: 設為 <code>done</code>, 並在 Handoff 寫明找不到測試指令.</li>
     <li>完成時的 Handoff 要寫驗證方式. <code>mreq-close</code> 依它決定是否重跑測試.</li>
     <li>完成時給出 <code>/mreq-close &lt;path&gt;</code>, 路徑是絕對路徑. <code>/mreq-close</code> 只有使用者能呼叫, 所以不嘗試執行.</li>
   </ul>
@@ -1186,7 +1204,7 @@ flowchart TD
   L2 -- "Accept by reading:<br>Handoff 為每個沒有執行的<br>檢查加一行 Not run" --> W
   L2 -- "Stop" --> ST
   A -- 否 --> T5{"測試指令"}
-  T5 -- "verifier 執行過而且通過,<br>之後沒有修改程式碼" --> F2["update --status done<br>不重跑測試"]:::script
+  T5 -- "verifier 執行過而且通過,<br>之後沒有修改程式碼;<br>或找不到測試指令" --> F2["update --status done<br>不重跑測試"]:::script
   F2 --> F3(["給出 /mreq-close #lt;path#gt;<br>不自己執行"]):::stop
   T5 -- "之後自己實作過<br>一個 phase" --> F1["依 Step 5 執行測試<br>通過後設 done"]:::script
   F1 --> F3
@@ -1197,17 +1215,17 @@ flowchart TD
   <table>
     <tr><th>角色</th><th>讀的檔案</th><th>可以做</th><th>不可以做</th></tr>
     <tr><td>orchestrator (主 agent)</td><td><code>SKILL.md</code>, <code>ORCHESTRATOR.md</code></td><td>寫文件, 執行 <code>mreq.py</code>, 問使用者, 派 subagent</td><td>修改, 閱讀或執行專案的程式碼. 使用者選 <strong>Work it here</strong> 的 phase 除外</td></tr>
-    <tr><td>implementer</td><td><code>IMPLEMENTER.md</code></td><td>修改程式碼, 執行指令, 讀文件</td><td>修改 <code>.mreq/</code> 的檔案, 問使用者, 做其他 phase 的 task</td></tr>
+    <tr><td>implementer</td><td><code>IMPLEMENTER.md</code>, <code>DESIGN.md</code> (修 bug 時另讀 <code>mreq-tdd/SKILL.md</code>)</td><td>修改程式碼, 執行指令, 讀文件</td><td>修改 <code>.mreq/</code> 的檔案, 問使用者, 做其他 phase 的 task</td></tr>
     <tr><td>verifier</td><td><code>VERIFIER.md</code></td><td>讀文件與程式碼, 執行文件指名的檢查, 刪除檢查在新路徑留下的檔案</td><td>修改程式碼或文件, 自己建立檔案, 問使用者, 加自己的檢查</td></tr>
   </table>
   <ul>
     <li><code>SKILL.md</code> 只寫開啟條件, fallback 與各 Step 的改變. phase 與迴圈的規則寫在 <code>ORCHESTRATOR.md</code>: orchestrator 在派第一個 subagent 之前完整讀它. 取下一個 phase 時, 迴圈不在 context 裡的話, 再讀一次. 模式關閉時不讀這個檔案.</li>
     <li>phase 是 <code>## Tasks</code> 裡一個 <code>### </code> 標題底下的 task, 到下一個 <code>### </code> 標題為止. 第一個標題之前的 task 自成一個 phase. 沒有標題時, 全部 task 是一個 phase.</li>
     <li>有些 task 證明的是修改之前的程式碼: refactor 的 pin task (第一個 task), 與 issue 的重現 bug 和確認 root cause (前兩個 task). verifier 只有在其他 task 開始之前才能檢查它們, 所以它們永遠自成一個 phase. 文件把其他 task 放在同一個 phase, 或沒有標題時, 把那個 phase 拆成兩個: 先這些 task, 再其他 task. prompt 用 task 編號指名拆開的部分 (例: <code>task 1</code>, <code>tasks 2-3</code>).</li>
-    <li>Step 2 不讀文件引用的程式碼, 也不執行 git 指令: implementer 會做這兩件事. Step 4 的 "一次 Edit 只勾一個 task" 不適用: 這裡的單位是 phase.</li>
+    <li>Step 2 不讀文件引用的程式碼, 也不執行 <code>git diff</code>: implementer 會做這兩件事. 工作還沒開始時仍執行 <code>git status</code>, 用來寫 <code>Baseline:</code> 行. Step 4 的 "一次 Edit 只勾一個 task" 不適用: 這裡的單位是 phase.</li>
     <li>orchestrator 讀到一份回報後, 在處理它之前, 先寫進 <code>## Open</code>: implementer 的每個 <strong>Follow-ups</strong> (<code>- Follow-up: &lt;what&gt;</code>), 與兩份回報的每個 <strong>Left behind</strong> (<code>- Follow-up: remove &lt;path&gt;</code>). 接下來是提問, 驗證失敗或停止時也要寫: 失敗的嘗試找到的 bug 仍然是 bug. <code>## Open</code> 已經有的項目不重複寫.</li>
     <li><strong>Work it here</strong>: 這個 phase 離開迴圈. 沒有 subagent 實作它, 也沒有 verifier 檢查它, 所以 "不讀也不改程式碼" 的規則對這個 phase 不適用. orchestrator 先做 Step 2 略過的事 (讀文件引用的程式碼, 執行 <code>git status</code> 與 <code>git diff</code>), 再依 Step 4 實作, 一次勾一個 task. implementer 回報完成的 task 還沒有被證明: 對照程式碼與 verifier 的 findings 之後才勾選. 這個 phase 不加 <code>Verified:</code> 行: 沒有 verifier 稽核過它的檔案. 它修改了之前的 <code>Verified:</code> 行提到的檔案時, 從那一行移除這個檔案: 沒有 verifier 稽核過檔案現在的內容, 而下一個 verifier 會略過這種行提到的檔案. 然後回到迴圈, 取下一個 phase.</li>
-    <li>Step 5 需要相關的測試通過. verifier 執行過測試指令而且通過, 之後也沒有修改程式碼時, 這次執行算數, 不重跑. 之後 orchestrator 自己實作過一個 phase 時, 它依 Step 5 執行測試. 使用者用 <strong>Accept by reading</strong> 接受的 phase, 沒有執行的檢查是測試指令時, 測試不算通過: 不設 <code>done</code>, 並告訴使用者哪個指令沒有執行與原因. 沒有執行的只是某個 task 自己的檢查時, 可以設 <code>done</code>.</li>
+    <li>Step 5 需要相關的測試通過. verifier 執行過測試指令而且通過, 之後也沒有修改程式碼時, 這次執行算數, 不重跑. 所有 verifier 都沒找到測試指令 (都在 <strong>Commands</strong> 說明) 時, 每個 task 自己的檢查就是證明: 設為 <code>done</code>, 並在 Handoff 寫明找不到測試指令. 之後 orchestrator 自己實作過一個 phase 時, 它依 Step 5 執行測試. 使用者用 <strong>Accept by reading</strong> 接受的 phase, 沒有執行的檢查是測試指令時, 測試不算通過: 不設 <code>done</code>, 並告訴使用者哪個指令沒有執行與原因. 沒有執行的只是某個 task 自己的檢查時, 可以設 <code>done</code>.</li>
     <li>issue: implementer 完成 phase 之後, orchestrator 先把它回報的 <strong>Root cause</strong> 寫進 <code>## Root Cause</code>, 再派 verifier. verifier 從文件讀到原因, 再對照程式碼. <code>## Root Cause</code> 已經有這個原因時不重寫; 負責修正的 implementer 從文件上已驗證的原因開始.</li>
     <li>兩個 prompt 都只寫列出的內容, 並用絕對路徑指示讀 brief. 不把 brief 貼進 prompt.</li>
     <li>兩份 brief 寫明: 指令從專案根目錄 (有 <code>.mreq/</code> 的目錄) 開始, 所以指令不加路徑. 每個指令單獨執行, 不用 <code>cd</code>, <code>git -C &lt;path&gt;</code> 或 <code>git -c &lt;setting&gt;</code>. 理由也寫在 brief: allow rule 以指令開頭的字比對, <code>git -C &lt;path&gt; status</code> 對不上 <code>git status</code> 的 rule.</li>
@@ -1217,7 +1235,8 @@ flowchart TD
     <li>verifier 的回報要有每個指令的原文, exit code 與輸出的最後幾行. Handoff 記下這些指令與結果, <code>mreq-close</code> 依它決定是否重跑.</li>
     <li><code>pass</code> 時, Handoff 為這個 phase 加一行: <code>Verified: &lt;phase&gt;: &lt;path&gt; &lt;created|changed|deleted&gt;, ...</code>, 內容來自 Files changed 清單; 沒有檔案時寫 <code>no files</code>. 理由: 整個執行不 commit, 所以後面的 verifier 會看到前面每個 phase 的修改; 這幾行告訴它哪些檔案已經稽核過.</li>
     <li><strong>Accept by reading</strong> 時, Handoff 為每個沒有執行的檢查加一行: <code>Not run: &lt;phase&gt;: &lt;check&gt;: &lt;reason&gt;</code>.</li>
-    <li>這個模式下每次改寫 Handoff, 都原文保留 <code>Verified:</code> 與 <code>Not run:</code> 開頭的每一行: <code>pass</code> 之後, <strong>Work it here</strong>, 停止時, 與 Step 5. 唯一的例外在 <strong>Work it here</strong>: 它修改的檔案從 <code>Verified:</code> 行移除. <code>Not run:</code> 行是驗證方式的一部分: <code>mreq-close</code> 會跳過 <code>done</code> 文件的 task 檢查, 所以只有 Handoff 能說明某個檢查沒有執行過.</li>
+    <li>implementer 在第一個 task 之前讀 <code>DESIGN.md</code>; 修 bug 的 task (<code>issue</code> 文件的每個 task, 或其他 schema 中修 bug 的 task) 之前讀 <code>mreq-tdd/SKILL.md</code> (直接替換路徑, 不使用 <code>..</code>). <code>mreq-tdd</code> 或 <code>mreq-testguard</code> 要求詢問使用者的情況改成回報 <strong>Blocked</strong>; 測試規則要求的證據寫進 <strong>Commands</strong>. 沒安裝 <code>mreq-tdd</code> 時寫在 <strong>Commands</strong> 並繼續.</li>
+    <li>這個模式下每次改寫 Handoff, 都原文保留 <code>Verified:</code>, <code>Not run:</code> 與 <code>Baseline:</code> 開頭的每一行: <code>pass</code> 之後, <strong>Work it here</strong>, 停止時, 與 Step 5. 唯一的例外在 <strong>Work it here</strong>: 它修改的檔案從 <code>Verified:</code> 行移除. <code>Not run:</code> 行是驗證方式的一部分: <code>mreq-close</code> 會跳過 <code>done</code> 文件的 task 檢查, 所以只有 Handoff 能說明某個檢查沒有執行過; <code>Baseline:</code> 讓後面的 verifier 知道哪些既有變更不是這份文件的工作.</li>
     <li>verifier 在 <strong>Not asked for</strong> 回報文件沒有提到, 但程式碼加上的行為 (接受的輸入, 輸出, 錯誤訊息的文字). 程式碼的寫法 (helper 函式, 名稱, 多一個測試案例) 不回報. <code>pass</code> 時, orchestrator 把每一項寫進 <code>## Open</code>, 格式是 <code>- Follow-up: &lt;what&gt;</code>, 並寫明文件沒有要求. <code>fail</code> 時不寫: 程式碼還會修改, 項目可能過期. <code>## Open</code> 已經有的項目不重複寫. <code>mreq-close</code> 在刪除文件前把 <code>## Open</code> 的項目放進報告.</li>
     <li>檢查會寫入檔案 (資料檔, 資料庫) 時, verifier 把它指到專案內的新路徑, 檢查後用一個指令刪除那個檔案. 刪除被拒絕時, 檔案寫在 <strong>Left behind</strong>, 並附上刪除指令的原文: 刪除不是檢查, 所以它不進 <strong>Not run</strong>, 也不影響 verdict. 留下的檔案不是 finding, 也不是停止的理由.</li>
     <li>verifier 在 <strong>Not run</strong> 的每一項寫出原因: <code>denied</code> (指令被拒絕), <code>cannot reproduce</code> (檢查需要專案現在沒有的狀態, 例: 修改之前的程式碼), 或 <code>no safe path</code> (檢查會寫入檔案, 而且指令不接受新的路徑). verifier 不建立檔案, 所以不用副本重現檢查. 只有後兩種原因時, verifier 的規則讓它無法執行那個檢查, 所以 orchestrator 不再派 verifier, 也不在 verifier 的 prompt 加指示.</li>
@@ -1227,7 +1246,7 @@ flowchart TD
   <h3>verifier 的 Audit 與 Run</h3>
   <p>verifier 沒有參與實作: 它只依照現在讀到的文件與程式碼判斷. 它先 Audit, 再 Run.</p>
   <ul>
-    <li>Audit: 完整讀文件, prompt 清單裡的每個檔案, 與這個 phase 的 task 引用的每個檔案: 這是稽核, 不是搜尋. <code>git status</code> 與 <code>git diff</code> 也顯示之前 phase 的修改. 變更的檔案不在 prompt 的清單, 也不在 Handoff 的 <code>Verified:</code> 行時, 它在稽核範圍: 沒有人回報它. 只有 <code>Verified:</code> 行提到的檔案已經和它的 phase 一起稽核過: 這個 phase 的 task 引用它時才讀.</li>
+    <li>Audit: 完整讀文件, prompt 清單裡的每個檔案, 與這個 phase 的 task 引用的每個檔案: 這是稽核, 不是搜尋. <code>git status</code> 與 <code>git diff</code> 也顯示之前 phase 的修改. 變更的檔案不在 prompt 的清單, 也不在 Handoff 的 <code>Verified:</code> 行時, 它在稽核範圍: 沒有人回報它. 只有 <code>Verified:</code> 行提到的檔案已經和它的 phase 一起稽核過; 只有 <code>Baseline:</code> 行提到的檔案是工作開始前就已修改的檔案: 兩種都只有在這個 phase 的 task 引用它時才讀.</li>
     <li>Audit: 逐項回答這個 phase 的每個 task, 與 task 實現的每個 <code>### Dn:</code>: 程式碼做到了嗎? 答案是 done, partly done, done differently 或 missing, 附 <code>path:line</code>.</li>
     <li>finding: 程式碼和文件矛盾, 或缺少這個 phase 的 task 要求的東西. 這次修改刪除, 跳過或弱化的測試也是 finding. 之後的 phase 還沒做的 task 不是 finding.</li>
     <li>issue 的 "確認 root cause" task: <code>## Root Cause</code> 有原因與驗證方式, 而且它指出的程式碼位置顯示這個原因時, 才算 done. <code>## Root Cause</code> 還寫著 <code>Not verified yet</code> 是 finding.</li>
@@ -1351,7 +1370,7 @@ flowchart TD
     <figcaption>Step 1 到 Step 3: 選文件, 檢查 task, 然後 Audit 與 Run</figcaption>
   </figure>
   <ul>
-    <li>第一則訊息的開頭是 <code>Closing: &lt;絕對路徑&gt;</code>, 使用者給了路徑時也一樣. 沒有任何文件時不寫這一行.</li>
+    <li>第一則訊息的開頭是 <code>Closing: &lt;絕對路徑&gt;</code>, 使用者給了路徑時也一樣 (給的是相對路徑時, 由 agent 依啟動目錄自己換算成絕對路徑). 沒有任何文件時不寫這一行.</li>
     <li>挑選文件時, 每份文件一個選項: <code>done</code> 的排前面, 其他的排在後面, 兩組各自依 <code>list</code> 的順序. 每個 label 的開頭是方括號標示的 status, 再來是標題, 例: <code>[done] add login retry</code>, <code>[active] fix cache key</code>. task 進度與絕對路徑放在說明.</li>
     <li>只有一份文件時, 第二個選項是 <code>Stop</code>. 超過 4 份時列前 4 份, 並在問題裡說明: 其他文件的路徑可以在自由回答輸入.</li>
     <li><code>Close anyway</code>: 繼續核對, 並在報告列出未完成的 task.</li>
@@ -1393,7 +1412,7 @@ flowchart TD
   <ul>
     <li><code>mreq-apply</code> 只在 task 全部勾選而且相關測試通過時才設定 <code>done</code>. 所以 <code>done</code> 而且 Handoff 寫了驗證方式 (它執行的測試或指令) 時, 不重跑. Handoff 只寫完成, 沒寫怎麼驗證時, 不算.</li>
     <li>"工作就是跑相關測試" 的 task, 例: issue template 的 "Run the related tests". 只說明自己怎麼檢查的 task, 或未勾選的 task, 不算.</li>
-    <li>指令照文件原樣執行. 不加 <code>uv run</code>, 不用 <code>python -c</code> 代替. 檢查需要 script 時, 直接 inline 執行.</li>
+    <li>指令照文件原樣執行. 不加 <code>uv run</code>, 不用 <code>python -c</code> 代替.</li>
     <li>檢查會寫入或修改 cache 以外的檔案 (資料檔, 資料庫) 時, 不碰專案的真實資料: 指向指令接受的新路徑 (例: <code>--file</code> 選項), 或交給使用者執行. 這個新路徑是唯一能對指令做的修改. 新路徑在專案內, 不用 <code>/tmp</code> 或 <code>$TEMP</code>. 檢查後用一個指令刪除它寫的檔案.</li>
     <li>需要專案現在沒有的狀態的檢查不能執行, 例: refactor 的 pin 的第一次執行, 或 issue 在修正之前的重現. 不執行它, 也不建立那個狀態的副本; 它歸到 Step 4 的 "現在不能執行的檢查".</li>
     <li>不加自己的檢查, 即使是為了確認 finding. Audit 的 <code>path:line</code> 就是證據.</li>
@@ -1475,6 +1494,134 @@ flowchart TD
     <li>交接後 <code>mreq-close</code> 不再做任何事. 呼叫被拒絕時, 把 findings 和指令一起給使用者.</li>
   </ul>
   <div class="callout"><strong>規則:</strong> 不改程式碼, 也不改文件; 修正交給 <code>mreq-apply</code>. 自己不建立檔案; 測試留下的 cache 與檢查需要的新資料路徑可以. 只在 Step 5 刪除, 而且 Step 1 到 4 的問題都要先回答. 交給 <code>mreq-apply</code> 之後不刪除. 只說 "直接 close" 不會跳過 Step 3 的檢查; 只有明確要求跳過檢查才會跳過.</div>
+</section>
+
+<!-- ============================== 5b: mreq-setting ============================== -->
+<section class="block" id="setting">
+  <h2><span class="stamp" aria-hidden="true">設</span>mreq-setting</h2>
+  <p class="lede">顯示或修改這個專案的 mreq 設定, 存在專案根目錄的 <code>.mreq/settings.json</code>. 目前只有一個設定 <code>orch</code>: 開啟後 <code>mreq-apply</code> 預設使用 orchestrate 模式, 不用每次加 <code>--orch</code>. 只有使用者輸入 <code>/mreq-setting</code> 才會執行.</p>
+  <figure class="diagram">
+    <script type="text/x-mermaid">
+flowchart TD
+  S(["/mreq-setting orch<br>[--on|--off]"]):::user --> A{"Step 1: 輸入"}
+  A -- "其他名稱, 同時給<br>兩個 flag, 或其他 flag" --> X0(["不執行任何指令<br>說明格式是 orch [--on|--off]<br>停止"]):::stop
+  A -- "orch 或沒有輸入" --> C1["mreq.py setting orch"]:::script
+  A -- "orch --on / --off<br>(含無 dash 或口語)" --> C2["先確認 .mreq/.gitignore<br>含 settings.json<br>再寫入 settings.json"]:::script
+  C1 --> R{"結果"}
+  C2 --> R
+  R -- "錯誤" --> ERR(["原樣顯示錯誤, 停止"]):::stop
+  R -- "JSON" --> OK(["Step 2: 回報現在的值,<br>是否變更, 絕對路徑,<br>以及 on/off 的意義"]):::stop
+    </script>
+    <figcaption>mreq-setting 只執行這一個 script 指令. agent 不自己讀寫 settings.json</figcaption>
+  </figure>
+  <ul>
+    <li>設定是個人設定, 不進版控: 寫入前 script 會確認 <code>.mreq/.gitignore</code> 有 <code>settings.json</code> 這一行 (檔案不存在時建立, 原有內容保留).</li>
+    <li><code>orch</code> 是 on 時, <code>mreq-apply</code> (包含被其他 mreq skill 接續時) 都會預設開啟 orchestrate 模式; 單次輸入 <code>--no-orch</code> 可以關閉.</li>
+    <li><code>orch</code> 是 off 時, 只有輸入含 <code>--orch</code> 或使用者要求時才開啟 orchestrate 模式.</li>
+    <li>檔案不存在或沒有該欄位時, 值是 <code>false</code>. 檔案不是合法的 JSON object 時, script 不覆寫, 只回報錯誤.</li>
+    <li>沒有 "Asking the user" 這一節: 它不問使用者. 只有 <code>## Language</code> (使用者只輸入指令時用英文), <code>## The script</code> 與 <code>## When a tool call is denied</code>.</li>
+  </ul>
+</section>
+
+<!-- ============================== 5c: mreq-tdd ============================== -->
+<section class="block" id="tdd">
+  <h2><span class="stamp" aria-hidden="true">測</span>mreq-tdd</h2>
+  <p class="lede">用 test-first 的方式修 bug: 先寫一個最小而且會因為 bug 的原因失敗的測試, 確認它失敗, 再修原因, 最後確認通過並遵守 <code>mreq-testguard</code> 的規則. 只有使用者輸入 <code>/mreq-tdd</code> 才會執行; 例外是 <code>mreq-apply</code> 與它的 implementer 修 bug 時會直接讀這個檔案.</p>
+  <figure class="diagram">
+    <script type="text/x-mermaid">
+flowchart TD
+  S(["/mreq-tdd [bug]<br>或由 mreq-apply 讀檔"]):::user --> L["載入 mreq-testguard<br>(有 skill tool 用 tool,<br>沒有時讀 SKILL.md)"]:::skill
+  L -- "沒安裝或被拒絕:<br>告知一次, 繼續" --> P1
+  L --> P1["Step 1: 釐清 bug<br>(預期, 實際, 路徑,<br>最小輸入)"]
+  P1 --> P2{"Step 2: 有低成本的<br>測試路徑?"}
+  P2 -- "有" --> P3["Step 3: 寫最小的失敗測試<br>(走 public interface,<br>預期值來自規格)"]:::doc
+  P2 -- "成本太高" --> ALT["改用最接近的<br>可執行檢查"]
+  P3 --> P4["Step 4: 修正前執行<br>必須因 bug 原因失敗"]:::script
+  ALT --> P4
+  P4 -- "通過或錯因不符:<br>先修正測試或 repro" --> P3
+  P4 -- "因 bug 原因失敗" --> P5["Step 5: 做最小的<br>production 修正<br>不改測試"]:::doc
+  P5 --> P6["Step 6: 修正後執行<br>確認通過"]:::script
+  P6 --> P7["Step 7: 跑相關測試<br>執行 testguard.py check<br>並回報"]:::script
+    </script>
+    <figcaption>mreq-tdd 的 7 個步驟. 在 Step 3 寫測試之前, 先套用 mreq-testguard 的 "Failures that were there before" 記錄 baseline</figcaption>
+  </figure>
+  <div class="grid2">
+    <div>
+      <h3>特別情況</h3>
+      <ul>
+        <li><strong>測試成本太高</strong> (大 harness, 脆弱 mock, 慢 e2e, 模糊重現步驟, 無關的大 fixture): 改用最接近的可執行檢查 (script, repro, 瀏覽器操作, log 斷言等). 沒有新測試好過一個壞測試.</li>
+        <li><strong>Flaky bug</strong>: 控制時間, 順序, 隨機種子與共用狀態, 讓測試可重現, 並在報告寫出鎖定的訊號.</li>
+        <li><strong>一類 bug</strong>: 先完成這次的測試與修正, 其他案例列為 follow-up. 只有 task 要求時才補測試.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>在 mreq-apply 內使用時</h3>
+      <ul>
+        <li>由文件的 task 決定目前做哪幾步: <code>issue</code> 文件的重現 task 是 Step 1–4; 修正 task 是 Step 5–6; 跑相關測試的 task 是 Step 7. 不提前做後續 task 的步驟.</li>
+        <li>同時遵守 <code>mreq-apply</code> 的 schema 規則: 確認 root cause 後才進 Step 5, 兩次修正失敗後停下.</li>
+        <li>失敗測試與指令是重現的驗證方式; follow-up 放進 <code>mreq-apply</code> 的 <code>## Open</code>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout"><strong>規則與報告:</strong> 無論有沒有載入 <code>mreq-testguard</code>, 都不能把測試改去符合錯誤實作, 不弱化既有斷言, 不做 bug 不需要的變更, 也不用會改變 working tree / index / history 的 git 指令去看測試失敗 (要看失敗時用編輯檔案暫時還原修正). 報告要列出修正前的失敗測試與指令, 修正後與相關測試的執行結果, 無法先看到失敗的原因與替代檢查, 以及 <code>mreq-testguard</code> 要求的項目.</div>
+</section>
+
+<!-- ============================== 5d: mreq-testguard ============================== -->
+<section class="block" id="testguard">
+  <h2><span class="stamp" aria-hidden="true">守</span>mreq-testguard</h2>
+  <p class="lede">寫測試, 修失敗測試, 改 snapshot 或動到測試覆蓋的程式碼時適用的規則: 禁止為了綠燈刪除, 跳過或弱化測試, 也禁止為了測試扭曲 production code. 誰對只由規格決定. 不讀寫 <code>.mreq/</code>. 使用者與 agent 都能呼叫.</p>
+  <figure class="diagram">
+    <script type="text/x-mermaid">
+flowchart TD
+  S(["開始寫或改測試<br>或測試失敗"]):::user --> B["修改前先跑相關測試<br>記錄既有的失敗 (baseline)"]:::script
+  B --> W{"測試失敗時:<br>單獨重跑並對照規格"}
+  W -- "程式碼錯" --> FC["修原因, 不改測試"]:::doc
+  W -- "測試錯, 或<br>無法判斷" --> QT{"問使用者<br>附舊/新斷言與規格"}:::user
+  QT -- "Fix the code" --> FC
+  QT -- "Change the test" --> CT["只做那一個<br>獲准的修改"]:::doc
+  QT -- "Stop" --> ST(["不修改, 回報紅燈"]):::stop
+  W -- "懷疑 flaky" --> FL["不改程式重跑數次<br>找出原因並修原因"]:::script
+  FC --> CHK["完成前執行<br>testguard.py check"]:::script
+  CT --> CHK
+  FL --> CHK
+  CHK -- "exit 0: 無 finding" --> RP(["依報告格式完成"]):::stop
+  CHK -- "exit 1: 有 finding" --> H{"違反禁令?"}
+  H -- "是" --> U["還原修改<br>重回檢查流程"]:::doc
+  U --> CHK
+  H -- "否: 合理變更" --> OK["每個 finding<br>寫一行理由"] --> RP
+  CHK -- "無法執行:<br>缺 uv/python, 被拒絕,<br>或 exit 2" --> MAN["Without the script:<br>git status 與 git diff<br>人工逐行檢查"]:::script
+  MAN --> RP
+    </script>
+    <figcaption>mreq-testguard 的工作流程. check 指令被拒絕時是 "When a tool call is denied" 裡唯一不停止的例外: 先給出 allow rule, 再改做人工檢查</figcaption>
+  </figure>
+
+  <h3><code>testguard.py</code> 指令</h3>
+  <table class="cmd">
+    <tr><th>指令</th><th>作用</th></tr>
+    <tr><td><code>check</code></td><td>檢查 working tree, index 對 <code>HEAD</code> 的 diff, 以及 untracked 檔案. 略過內容與 script 本身相同的檔案.</td></tr>
+    <tr><td><code>check --base &lt;rev&gt;</code></td><td>對指定的 <code>&lt;rev&gt;</code> 檢查. 用於工作已經 commit 的情況.</td></tr>
+  </table>
+  <p>Exit code: <code>0</code> 無 finding; <code>1</code> 有 finding (不是 script 失敗); <code>2</code> 無法讀取 diff (不是 git repo 或不認得的 revision). 9 種 finding: <code>test-removed</code>, <code>assertion-removed</code>, <code>assertion-changed</code>, <code>skip-added</code>, <code>retry-added</code>, <code>error-swallowed</code>, <code>snapshot-changed</code>, <code>test-env-check</code>, <code>gate-loosened</code>.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>禁止的做法 (摘錄)</h3>
+      <ul>
+        <li><strong>測試碼</strong>: 刪除, skip/only, 移除或弱化斷言, 未經規格證明就改預期值或 snapshot, 吞掉錯誤, mock 受測單元, 縮小輸入, 加 retry 或延長 timeout.</li>
+        <li><strong>Production code</strong>: 判斷測試環境 (<code>NODE_ENV==='test'</code>, <code>PYTEST_CURRENT_TEST</code>, ...), 對測試輸入回傳固定值, 刪除失敗路徑, 吞掉錯誤, clamp 值或丟掉失敗狀態.</li>
+        <li><strong>Build / CI</strong>: 關掉測試 job, 加 <code>continue-on-error</code> / <code>|| true</code> / <code>--passWithNoTests</code>, 調降覆蓋率門檻.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>新測試與修改測試的規則</h3>
+      <ul>
+        <li><strong>新測試</strong>: 預期值來自規格, 不由受測程式碼算出. 修正前要看到它失敗; 實作已存在時, 編輯程式故意破壞行為, 看到失敗後再還原.</li>
+        <li><strong>允許的修改</strong>: 這次新寫且未 commit 的測試可依規格修正; 任務要求的 rename / 搬移 / 新簽名可改 import 與 setup (保留預期值); 其他修改都要等使用者選 <code>Change the test</code>.</li>
+        <li><strong>主張綁定實作細節時</strong>: 提出兩個假想修改的結果 (破壞行為應失敗; 只改內部應通過), 再問使用者.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout"><strong>報告與人工檢查:</strong> 每次報告列出 baseline 失敗 (與本次造成的失敗分開), 每個新測試怎麼看到它失敗, 以及每個保留的 finding 的理由. 無法誠實變綠時, 回報紅燈與需要什麼決定. 沒有執行 script 時, 寫明原因與已改用人工檢查. 有測試被跳過, 移除或沒執行時, 不能說 "all tests pass".</div>
 </section>
 
 <!-- ============================== 6 ============================== -->
@@ -2039,7 +2186,7 @@ flowchart TD
 <!-- ============================== 12 ============================== -->
 <section class="block" id="common">
   <h2><span class="stamp" aria-hidden="true">通</span>共通規則</h2>
-  <p class="lede">除了 <code>mreq-pro</code>, <code>mreq-terms</code> 與 <code>mreq-deepdefine</code>, 每個 skill 都遵守下面的規則. "Asking the user" 在七個 <code>SKILL.md</code> 裡一字不差, "When a tool call is denied" 在八個 (多了不問使用者的 <code>mreq-setting</code>); <code>tests/test_skills.py</code> 檢查這一點.</p>
+  <p class="lede">除了 <code>mreq-pro</code>, <code>mreq-terms</code>, <code>mreq-deepdefine</code> 與 <code>receiving-code-review</code>, 每個 skill 都遵守下面的規則. "Asking the user" 在八個 <code>SKILL.md</code> 裡一字不差 (define, grill, apply, close, how, graph, testguard, govern), "When a tool call is denied" 在九個 (多了不問使用者的 <code>mreq-setting</code>), <code>## The script</code> 的共用段落也在八個 (加上 <code>testguard</code>, 不含 <code>govern</code>); <code>mreq-tdd</code> 只共用 <code>## Language</code>. <code>tests/test_skills.py</code> 檢查這些內容.</p>
   <h3>問使用者</h3>
   <ul>
     <li>agent 有選項提問的 tool 時使用它: Claude Code 的 <code>AskUserQuestion</code>, Grok 的 <code>ask_user_question</code>, Antigravity 的 <code>ask_question</code>, Codex 的 <code>request_user_input</code>. 一次最多 4 個獨立問題 (或 tool 能接受的數量), 推薦選項放第一個, 標示 "(Recommended)".</li>
@@ -2072,7 +2219,7 @@ flowchart TD
 
 <section class="block" id="common-script">
   <h2><span class="stamp sub" aria-hidden="true">令</span>執行 script 與被拒絕</h2>
-  <p>script 的路徑是 <code>${CLAUDE_SKILL_DIR}/scripts/&lt;script&gt;</code>. <code>${CLAUDE_SKILL_DIR}</code> 是放這個 <code>SKILL.md</code> 的目錄. Claude Code 會把變數換成絕對路徑. 其他 agent 可能保留原樣: 這時 agent 在第一個用到它的指令或讀檔之前, 自己換成這個 <code>SKILL.md</code> 所在目錄的絕對路徑. Codex 在 skill 的 <code>&lt;path&gt;</code> 給出這個路徑, Grok 在 skill 清單的 <code>Absolute path</code> 給出. 還含有 <code>${</code> 的指令或路徑一律不執行, 也不讀取: shell 會把它當成空的變數. 錯誤訊息的路徑以 <code>/scripts/</code> 開頭時, 表示變數是空的: 補上路徑, 再執行同一個指令.</p>
+  <p>script 的路徑是 <code>${CLAUDE_SKILL_DIR}/scripts/&lt;script&gt;</code>. <code>${CLAUDE_SKILL_DIR}</code> 是放這個 <code>SKILL.md</code> 的目錄. Claude Code 會把變數換成絕對路徑. 其他 agent 可能保留原樣: 這時 agent 在第一個用到它的指令或讀檔之前, 自己換成這個 <code>SKILL.md</code> 所在目錄的絕對路徑. Codex 在 skill 的 <code>&lt;path&gt;</code> 給出這個路徑, Grok 在 skill 清單的 <code>Absolute path</code> 給出, Antigravity 在 skill 清單給出. 還含有 <code>${</code> 的指令或路徑一律不執行, 也不讀取: shell 會把它當成空的變數. 錯誤訊息的路徑以 <code>/scripts/</code> 開頭 (在 Windows 也可能是磁碟根目錄下的 <code>scripts</code> 資料夾, 或 Git 安裝目錄下如 <code>C:/Program Files/Git/scripts/</code>: Git Bash 會改寫路徑) 時, 表示變數是空的: 補上路徑, 再執行同一個指令.</p>
   <figure class="diagram">
     <script type="text/x-mermaid">
 flowchart TD
@@ -2099,8 +2246,9 @@ flowchart TD
   </ul>
   <table>
     <tr><th>被拒絕的對象</th><th>allow rule (只在 Claude Code)</th></tr>
-    <tr><td><code>mreq.py</code> 指令</td><td><code>Bash(uv run *mreq.py*)</code> 或 <code>PowerShell(uv run *mreq.py*)</code>; 用 python 執行時把 <code>uv run</code> 換成 <code>python</code> 或 <code>python3</code></td></tr>
-    <tr><td><code>page.py</code> 指令</td><td><code>Bash(uv run *page.py*)</code> 或 <code>PowerShell(uv run *page.py*)</code>. 用這條專案 rule, 不用寫出完整路徑的 rule</td></tr>
+    <tr><td><code>mreq.py</code> 指令</td><td><code>Bash(uv run *scripts/mreq.py*)</code> 或 <code>PowerShell(uv run *scripts/mreq.py*)</code>; 用 python 執行時把 <code>uv run</code> 換成 <code>python</code> 或 <code>python3</code></td></tr>
+    <tr><td><code>page.py</code> 指令</td><td><code>Bash(uv run *scripts/page.py*)</code> 或 <code>PowerShell(uv run *scripts/page.py*)</code>. 用這條專案 rule, 不用寫出完整路徑的 rule</td></tr>
+    <tr><td><code>testguard.py</code> 指令</td><td><code>Bash(uv run *scripts/testguard.py*)</code> 或 <code>PowerShell(uv run *scripts/testguard.py*)</code>; 用 python 執行時把 <code>uv run</code> 換成 <code>python</code> 或 <code>python3</code></td></tr>
     <tr><td>mreq-how 內容檔的 Write / Edit</td><td><code>Edit(./.mreq/how/**)</code></td></tr>
     <tr><td>mreq-graph 內容檔的 Write / Edit</td><td><code>Edit(./.mreq/graph/**)</code></td></tr>
     <tr><td>Skill 交接</td><td>這次呼叫的名稱: <code>Skill(mreq-apply)</code>, 或 plugin 的 <code>Skill(mreq:mreq-apply)</code>. 並給出對應的指令</td></tr>
@@ -2114,6 +2262,9 @@ flowchart TD
     <tr><td>mreq-apply 的 implementer 與 verifier</td><td>subagent 不能問使用者, 所以它寫在回報裡. implementer 停止, 並寫在 <strong>Blocked</strong>. verifier 把檢查寫在 <strong>Not run</strong>, 原因是 <code>denied</code>. 兩種情況都由 orchestrator 給出指令或路徑與 allow rule, 然後停止. 刪除暫存檔被拒絕時不停止: 檔案寫在 <strong>Left behind</strong></td></tr>
     <tr><td>mreq-close (Step 3)</td><td>檢查的指令被拒絕時不停止: 繼續到 Step 4, 給出指令與 allow rule, 並問 <code>Close anyway</code> 或 <code>Keep it</code></td></tr>
     <tr><td>mreq-how, mreq-graph</td><td>頁面 build 之前被拒絕時, 只回覆被拒絕的路徑或指令與 allow rule, 然後停止</td></tr>
+    <tr><td>mreq-testguard</td><td><code>check</code> 指令被拒絕時是唯一不停止的例外: 給出指令與 allow rule 後, 改用 <code>git status</code> 與 <code>git diff HEAD</code> 人工檢查. 人工檢查的指令也被拒絕時才停止</td></tr>
+    <tr><td>mreq-tdd</td><td>載入 <code>mreq-testguard</code> 被拒絕時, 給出 allow rule (例: <code>Skill(mreq:mreq-testguard)</code>), 不停止, 改依自己的 Guardrails 繼續, 並在報告說明測試規則沒有載入</td></tr>
+    <tr><td>mreq-deepdefine</td><td>讀取 3 個 <code>SKILL.md</code> 的任一個被拒絕時, 不換方式重試, 給出 <code>/mreq-terms &lt;需求&gt;</code>, <code>/mreq-pro</code>, <code>/mreq-define</code> 後停止</td></tr>
   </table>
 </section>
 
@@ -2135,6 +2286,7 @@ flowchart TD
     <li>第三層只寫在 <code>mreq-grill</code>, <code>mreq-apply</code> 與 <code>mreq-close</code>: 使用者只給了指令或路徑, 還沒寫過自然語言時, 才用文件的語言.</li>
     <li>文件的語言是 title 與 <code>## Goal</code> 的語言, 不是 template 的標題或文字的語言. 例: 標題 <code>add 輸入 1,000 時當掉</code> 代表正體中文, 即使每個 <code>##</code> 標題都是英文.</li>
     <li><code>mreq-define</code> 寫的文件, <code>--title</code> 與 <code>--desc</code> 用同一種語言. <code>mreq-how</code> 的頁面, 以及 <code>mreq-graph</code> 的頁面與圖的標籤, 也用同一種語言.</li>
+    <li><code>mreq-setting</code> 在使用者只輸入指令時使用英文; <code>mreq-tdd</code> 與 <code>mreq-testguard</code> 使用前兩層.</li>
     <li><code>mreq-terms</code> 用使用者的語言解說, 術語保留領域的寫法.</li>
   </ul>
 </section>
